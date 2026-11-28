@@ -496,10 +496,11 @@
     </div>
   </footer>
 
-  <!-- SCRIPT 1: INTERACTIVE 3D WORDMARK (THREE.JS + GLTF) -->
+  <!-- SCRIPT 1: INTERACTIVE 3D WORDMARK (THREE.JS + GLTF + DRACO) -->
   <script type="module">
     import * as THREE from 'three';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
     import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
     const canvas = document.getElementById('webgl-canvas');
@@ -533,6 +534,13 @@
     dirLight.position.set(5, 8, 7);
     scene.add(dirLight);
 
+    // Enable Draco decompression support for compressed .glb exports
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('https://unpkg.com/three@0.160.0/examples/jsm/libs/draco/gltf/');
+
+    const loader = new GLTFLoader();
+    loader.setDRACOLoader(dracoLoader);
+
     // Map each letter of TWOFOLD to its .glb file inside ./assets/
     const modelFiles = [
       './assets/T.glb',
@@ -544,7 +552,6 @@
       './assets/D.glb'
     ];
 
-    const loader = new GLTFLoader();
     const maskElements = Array.from(document.querySelectorAll('.letter-mask'));
     const letterElements = Array.from(document.querySelectorAll('.letter'));
     const loadedObjects = new Array(modelFiles.length).fill(null);
@@ -615,26 +622,8 @@
           loadedObjects[index] = { pivot, mixer, actions, anchorPos };
         },
         undefined,
-        () => {
-          // Fallback 3D torus if a letter's .glb is not yet added to ./assets/
-          const fallbackGeo = new THREE.TorusGeometry(0.85, 0.3, 32, 64);
-          const fallbackMat = new THREE.MeshPhysicalMaterial({
-            color: index === 4 ? 0xff4d79 : 0x88ccff,
-            roughness: 0.15,
-            metalness: 0.1,
-            transmission: 0.6,
-            thickness: 0.5
-          });
-          const mesh = new THREE.Mesh(fallbackGeo, fallbackMat);
-          const pivot = new THREE.Group();
-          pivot.add(mesh);
-          pivot.scale.set(0, 0, 0);
-
-          const anchorPos = getAnchorPositionForIndex(index);
-          pivot.position.copy(anchorPos);
-          scene.add(pivot);
-
-          loadedObjects[index] = { pivot, mixer: null, actions: [], anchorPos };
+        (error) => {
+          console.error(`Failed to parse/load ${path}:`, error);
         }
       );
     });
