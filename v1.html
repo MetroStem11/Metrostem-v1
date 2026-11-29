@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Twofold Studio</title>
+  <link rel="stylesheet" href="css/clash-display.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Figtree:wght@400;500;600;700;800;900&display=swap">
@@ -22,6 +23,14 @@
   </script>
 
   <style>
+    body {
+  font-family: 'ClashDisplay-Regular', sans-serif;
+}
+
+.wordmark,
+.letter {
+  font-family: 'ClashDisplay-Bold', sans-serif;
+}
     :root {
       --ink: #141310; --paper: #ffffff; --cream: #ece2c7; --sky1: #4f93d6; --sky2: #cbe4f4;
       --yellow: #f2e63c; --yg1: #f3ee83; --yg2: #cfe7c3; --mint1: #d8ecdf; --mint2: #cadfea;
@@ -161,11 +170,16 @@
     /* sky hero (torn paper) */
     .sky {
       position: relative; margin-top: -2px;
+   
+  /* Replace 'your-new-image.jpg' with your file path or URL */
+  background: url('/images/skybg.png') center center / cover no-repeat;
+  position: relative;
+/* 
       background:
         radial-gradient(60% 40% at 20% 18%, rgba(255,255,255,.65), transparent 60%),
         radial-gradient(50% 36% at 78% 30%, rgba(255,255,255,.55), transparent 60%),
         radial-gradient(55% 40% at 60% 80%, rgba(255,255,255,.5), transparent 60%),
-        linear-gradient(170deg, var(--sky1), var(--sky2) 72%, #eaf4fb);
+        linear-gradient(170deg, var(--sky1), var(--sky2) 72%, #eaf4fb); */
     }
     .tear { position: absolute; left: 0; width: 100%; height: 34px; line-height: 0; z-index: 2; }
     .tear svg { width: 100%; height: 100%; display: block; }
@@ -344,6 +358,34 @@
     .foot-in a:hover { color: var(--yellow); }
     .foot-in .cr { width: 100%; font-size: 12px; color: #8f8b7e; }
     :focus-visible { outline: 3px solid var(--sky1); outline-offset: 2px; }
+    /* Keep words from breaking awkwardly mid-word */
+.sky-head {
+  cursor: default;
+  user-select: none;
+}
+
+.sky-head .word {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* Individual letter styling and spring transition */
+.sky-head .char {
+  display: inline-block;
+  transform-origin: bottom center;
+  transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.25s ease;
+  will-change: transform;
+}
+
+/* Primary hovered letter: lifts, stretches, and tilts slightly */
+.sky-head .char.active {
+  transform: translateY(-16px) scale(1.12, 1.18) rotate(var(--rot, -4deg));
+}
+
+/* Adjacent neighbor letters: subtle secondary slinky pull */
+.sky-head .char.neighbor {
+  transform: translateY(-6px) scale(1.04) rotate(calc(var(--rot, 2deg) * -0.5));
+}
   </style>
 </head>
 <body>
@@ -751,6 +793,58 @@
     }
 
     setupSplineViewer();
+
+
+
+    // The belpw code is for we make brand  hover effect "   " ? 
+
+    const slinkyEl = document.getElementById('slinky');
+
+  if (slinkyEl) {
+    const text = slinkyEl.textContent.trim();
+    slinkyEl.innerHTML = '';
+
+    // Split by words first so line-breaks stay clean on mobile/desktop
+    text.split(' ').forEach((word, wordIndex, wordsArr) => {
+      const wordSpan = document.createElement('span');
+      wordSpan.className = 'word';
+
+      [...word].forEach((letter) => {
+        const charSpan = document.createElement('span');
+        charSpan.className = 'char';
+        charSpan.textContent = letter;
+        wordSpan.appendChild(charSpan);
+      });
+
+      slinkyEl.appendChild(wordSpan);
+
+      // Re-insert space between words
+      if (wordIndex < wordsArr.length - 1) {
+        slinkyEl.appendChild(document.createTextNode(' '));
+      }
+    });
+
+    const chars = [...slinkyEl.querySelectorAll('.char')];
+
+    chars.forEach((char, idx) => {
+      char.addEventListener('mouseenter', () => {
+        // Give each bounce a slight random tilt between -7deg and +7deg
+        const randomTilt = (Math.random() * 14 - 7).toFixed(1) + 'deg';
+        char.style.setProperty('--rot', randomTilt);
+        char.classList.add('active');
+
+        // Gently pull immediate left/right neighbors for a "slinky" wave
+        if (chars[idx - 1]) chars[idx - 1].classList.add('neighbor');
+        if (chars[idx + 1]) chars[idx + 1].classList.add('neighbor');
+      });
+
+      char.addEventListener('mouseleave', () => {
+        char.classList.remove('active');
+        if (chars[idx - 1]) chars[idx - 1].classList.remove('neighbor');
+        if (chars[idx + 1]) chars[idx + 1].classList.remove('neighbor');
+      });
+    });
+  }
   </script>
 </body>
 </html>
