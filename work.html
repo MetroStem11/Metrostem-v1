@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Work — Twofold Studio</title>
+  <link rel="stylesheet" href="css/clash-display.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --disp: 'ClashDisplay-Bold', sans-serif;
+      --body: 'Figtree', system-ui, -apple-system, sans-serif;
+      --ink: #141310; --paper: #ffffff; --cream: #ece2c7; --line: #e3ddcb;
+      --muted: #6c6a60; --caption: #d8d5c6; --glow: #fff27a;
+      --navh: 56px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background: var(--paper); color: var(--ink); font-family: var(--body);
+      font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; }
+
+    /* nav (same as home) */
+    header.nav {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(255,255,255,.86); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
+    }
+    .nav-in {
+      max-width: 1400px; margin: 0 auto; padding: 11px max(20px, env(safe-area-inset-left, 0px));
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    }
+    .nav-links { display: flex; gap: 4px; flex-wrap: wrap; }
+    .nav-links a {
+      font-weight: 700; font-size: 12.5px; text-transform: uppercase; letter-spacing: .1em;
+      padding: 7px 11px; border-radius: 999px;
+    }
+    .nav-links a:hover { background: var(--cream); }
+    .nav-brand { font-family: var(--disp); font-size: 19px; letter-spacing: .02em; }
+
+    /* ===== Scroll story ===== */
+    .work-scroll { position: relative; }   /* height set in JS: one step per project */
+
+    .stage {
+      position: sticky; top: var(--navh);
+      height: calc(100svh - var(--navh));
+      max-width: 1400px; margin: 0 auto;
+      padding: clamp(14px, 2vw, 24px) max(20px, env(safe-area-inset-left, 0px)) clamp(18px, 3vw, 36px);
+      display: grid;
+      grid-template-columns: minmax(200px, .3fr) 1fr;
+      grid-template-rows: auto 1fr;
+      gap: clamp(12px, 2vw, 28px) clamp(16px, 3vw, 48px);
+    }
+
+    /* top bar */
+    .topbar {
+      grid-column: 1 / -1;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .back {
+      font-weight: 700; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+    }
+    .back:hover { color: var(--ink); }
+    .cat-title { font-family: var(--disp); font-size: clamp(16px, 1.8vw, 22px); text-transform: uppercase; }
+    .meta { display: flex; align-items: center; gap: 14px; }
+    .counter { font-weight: 700; font-size: 12px; letter-spacing: .14em; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .dots { display: flex; gap: 6px; }
+    .dots button {
+      width: 8px; height: 8px; padding: 0; border: 0; border-radius: 99px; cursor: pointer;
+      background: var(--line); transition: width .35s ease, background .35s ease;
+    }
+    .dots button.on { width: 26px; background: var(--ink); }
+
+    /* left: 3D objects + caption */
+    .left { position: relative; display: flex; flex-direction: column; min-height: 0; }
+    #obj-canvas { flex: 1; width: 100%; min-height: 0; display: block; cursor: grab; touch-action: pan-y; }
+    .caption {
+      font-family: var(--disp); color: var(--caption);
+      font-size: clamp(22px, 2.6vw, 40px); line-height: .92; letter-spacing: -.01em;
+      text-transform: lowercase;
+      min-height: 1em;
+      transition: opacity .4s ease, transform .5s cubic-bezier(.2,.8,.2,1);
+    }
+    .caption.swap { opacity: 0; transform: translateY(10px); }
+
+    /* right: image card */
+    .card {
+      position: relative; min-height: 0;
+      border-radius: clamp(22px, 3vw, 46px);
+      overflow: hidden; background: #f1ecd4;
+      isolation: isolate;
+      cursor: pointer;
+    }
+    .slide {
+      position: absolute; inset: 0;
+      opacity: 0; transform: scale(1.06);
+      transition: opacity .8s ease, transform 1.2s cubic-bezier(.2,.8,.2,1);
+    }
+    .slide.active { opacity: 1; transform: none; }
+    .slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .slide .missing-note {
+      display: none; position: absolute; inset: 0; place-items: center; text-align: center; padding: 20px;
+      font-weight: 700; font-size: 13px; letter-spacing: .08em; color: var(--muted);
+      background:
+        radial-gradient(60% 50% at 30% 30%, #ffffff, transparent 70%),
+        linear-gradient(160deg, #e5edf3, #f1ecd4);
+    }
+    .slide.missing img { display: none; }
+    .slide.missing .missing-note { display: grid; }
+
+    /* yellow wash at the bottom like the reference */
+    .card::after {
+      content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+      background: linear-gradient(to top,
+        rgba(255, 242, 122, .96) 0%,
+        rgba(250, 236, 120, .78) 14%,
+        rgba(236, 226, 140, .45) 26%,
+        rgba(236, 226, 140, 0) 42%);
+    }
+
+    .arrow {
+      position: absolute; top: clamp(16px, 5%, 44px); right: clamp(16px, 4%, 44px); z-index: 3;
+      width: clamp(38px, 4vw, 62px); height: clamp(38px, 4vw, 62px);
+      display: grid; place-items: center;
+      transition: transform .35s cubic-bezier(.2,.8,.2,1);
+    }
+    .arrow:hover { transform: translate(4px, -4px); }
+    .arrow svg { width: 100%; height: 100%; filter: drop-shadow(0 2px 8px rgba(0,0,0,.25)); }
+
+    .brand {
+      position: absolute; right: clamp(16px, 4%, 48px); bottom: clamp(14px, 5%, 44px); z-index: 3;
+      padding-left: clamp(8px, 1vw, 14px); border-left: 2px solid var(--ink);
+      font-family: var(--disp); font-size: clamp(26px, 3.6vw, 60px); line-height: .9;
+      text-transform: uppercase; letter-spacing: -.01em;
+      transition: opacity .4s ease, transform .5s cubic-bezier(.2,.8,.2,1);
+    }
+    .brand.swap { opacity: 0; transform: translateY(12px); }
+
+    .hint {
+      position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 3;
+      font-weight: 700; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: rgba(20,19,16,.55);
+      transition: opacity .4s ease;
+    }
+    .hint.hide { opacity: 0; }
+
+    /* mobile: 3D objects side by side above the card */
+    @media (max-width: 760px) {
+      .stage {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto minmax(150px, 26svh) 1fr;
+      }
+      .caption { font-size: 20px; text-align: center; }
+      .cat-title { order: 3; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-in">
+      <nav class="nav-links">
+        <a href="index.html#studio">About</a>
+        <a href="index.html#work">Work</a>
+        <a href="index.html#contact">Contact</a>
+      </nav>
+      <a href="index.html" class="nav-brand">Twofold</a>
+    </div>
+  </header>
+
+  <main class="work-scroll" id="workScroll">
+    <div class="stage">
+      <div class="topbar">
+        <a class="back" href="index.html#work">← All work</a>
+        <h1 class="cat-title" id="catTitle"></h1>
+        <div class="meta">
+          <div class="dots" id="dots"></div>
+          <span class="counter" id="counter">01 / 01</span>
+        </div>
+      </div>
+
+      <div class="left">
+        <canvas id="obj-canvas" aria-hidden="true"></canvas>
+        <div class="caption" id="caption"></div>
+      </div>
+
+      <div class="card" id="card">
+        <a class="arrow" id="arrow" href="#" aria-label="Open project">
+          <svg viewBox="0 0 48 48" fill="none">
+            <defs>
+              <linearGradient id="ag" x1="8" y1="40" x2="40" y2="8" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#fff27a"/>
+                <stop offset="1" stop-color="#9fd3ff"/>
+              </linearGradient>
+            </defs>
+            <path d="M12 36 L35 13 M17 12 H36 V31" stroke="url(#ag)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </a>
+        <div class="brand" id="brand"></div>
+        <div class="hint" id="hint">Scroll</div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    let pairs = [];   // filled by the 3D section once three.js loads
+
+    /* =====================================================================
+       EDIT YOUR PROJECTS HERE
+       ---------------------------------------------------------------------
+       For category "strategy", project #1 automatically uses:
+         image  → images/strategy/1.png
+         3D     → assets/T.glb + assets/W.glb  (see LETTER_FILES below)
+       Project #2 uses 2.png with O.glb + F.glb … and so on.
+       Add or remove projects by adding/removing lines.
+       You can override any path: { title, client, image: '...', models: ['...', '...'] }
+       If a .glb is missing, a placeholder 3D shape is shown instead.
+       ===================================================================== */
+    const CATEGORIES = {
+      strategy: {
+        title: 'Strategy & Creative Direction',
+        projects: [
+          { title: 'Transition Find', client: 'Loco Otro' },
+          { title: 'Slow Mornings',   client: 'Le Plaisir' },
+          { title: 'Open Water',      client: 'Como Agua' },
+          { title: 'New Chapter',     client: 'Client' }
+        ]
+      },
+      graphics: {
+        title: 'Graphics & Illustration',
+        projects: [
+          { title: 'Loud Colors', client: 'Loco Otro' },
+          { title: 'Soft Shapes', client: 'Le Plaisir' },
+          { title: 'Line Work',   client: 'Como Agua' }
+        ]
+      },
+      photo: {
+        title: 'Photo',
+        projects: [
+          { title: 'Golden Hour', client: 'Le Plaisir' },
+          { title: 'Close Up',    client: 'Loco Otro' },
+          { title: 'Still Life',  client: 'Como Agua' }
+        ]
+      },
+      video: {
+        title: 'Video',
+        projects: [
+          { title: 'In Motion', client: 'Como Agua' },
+          { title: 'Cut Fast',  client: 'Loco Otro' },
+          { title: 'One Take',  client: 'Le Plaisir' }
+        ]
+      },
+      branding: {
+        title: 'Branding',
+        projects: [
+          { title: 'From Scratch', client: 'Loco Otro' },
+          { title: 'Identity Kit', client: 'Le Plaisir' },
+          { title: 'Rebrand',      client: 'Como Agua' }
+        ]
+      }
+    };
+
+    /* ---------- resolve category from ?cat= ---------- */
+    const params = new URLSearchParams(location.search);
+    const catKey = CATEGORIES[params.get('cat')] ? params.get('cat') : 'strategy';
+    const category = CATEGORIES[catKey];
+    /* 3D letters from your assets folder (same files as the home page wordmark).
+       Each project takes the next two letters of TWOFOLD:
+         project 1 → T + W,  project 2 → O + F,  project 3 → O2 + L,
+         project 4 → D + T,  then it keeps cycling (W + O, F + O2 …). */
+    const LETTER_FILES = [
+      './assets/T.glb',
+      './assets/W.glb',
+      './assets/O.glb',
+      './assets/F.glb',
+      './assets/O2.glb',
+      './assets/l.glb',
+      './assets/D.glb'
+    ];
+    const letterPair = (i) => [
+      LETTER_FILES[(2 * i) % LETTER_FILES.length],
+      LETTER_FILES[(2 * i + 1) % LETTER_FILES.length]
+    ];
+
+    const projects = category.projects.map((p, i) => ({
+      ...p,
+      image: p.image || `images/${catKey}/${i + 1}.png`,
+      models: p.models || letterPair(i)
+    }));
+    const N = projects.length;
+
+    document.title = `${category.title} — Twofold Studio`;
+    document.getElementById('catTitle').textContent = category.title;
+
+    /* ---------- DOM: slides + dots ---------- */
+    const card = document.getElementById('card');
+    const dotsEl = document.getElementById('dots');
+    const captionEl = document.getElementById('caption');
+    const brandEl = document.getElementById('brand');
+    const counterEl = document.getElementById('counter');
+    const arrowEl = document.getElementById('arrow');
+    const hintEl = document.getElementById('hint');
+
+    const slides = projects.map((p, i) => {
+      const s = document.createElement('div');
+      s.className = 'slide';
+      const img = document.createElement('img');
+      img.src = p.image;
+      img.alt = `${p.title} — ${p.client}`;
+      img.loading = i < 2 ? 'eager' : 'lazy';
+      img.addEventListener('error', () => s.classList.add('missing'));
+      const note = document.createElement('div');
+      note.className = 'missing-note';
+      note.textContent = `Add ${p.image}`;
+      s.append(img, note);
+      card.insertBefore(s, card.firstChild);
+      return s;
+    });
+    // keep slide order correct (first project on top of stack order doesn't matter, opacity handles it)
+
+    const dots = projects.map((p, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('aria-label', `Go to ${p.title}`);
+      b.addEventListener('click', () => goTo(i));
+      dotsEl.appendChild(b);
+      return b;
+    });
+
+    /* ---------- scroll → active project ---------- */
+    const workScroll = document.getElementById('workScroll');
+    let step = innerHeight * 0.9;
+
+    function sizeScroll() {
+      const navH = document.querySelector('header.nav').offsetHeight;
+      document.documentElement.style.setProperty('--navh', navH + 'px');
+      step = innerHeight * 0.9;
+      workScroll.style.height = `${innerHeight - navH + step * (N - 1)}px`;
+    }
+
+    function goTo(i) {
+      const top = workScroll.getBoundingClientRect().top + scrollY + i * step + 2;
+      scrollTo({ top, behavior: 'smooth' });
+    }
+
+    /* clicking the image card opens the project detail page */
+    const projectUrl = (i) => `project.html?cat=${catKey}&p=${i + 1}`;
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('.arrow')) return;   // arrow is already a link
+      location.href = projectUrl(active);
+    });
+
+    let active = -1;
+    function readScroll() {
+      const scrolled = -workScroll.getBoundingClientRect().top;
+      const i = Math.min(N - 1, Math.max(0, Math.floor((scrolled + step * 0.5) / step)));
+      hintEl.classList.toggle('hide', scrolled > 40 || N < 2);
+      if (i !== active) setActive(i);
+    }
+
+    function setActive(i) {
+      const first = active === -1;
+      active = i;
+      const p = projects[i];
+
+      slides.forEach((s, k) => s.classList.toggle('active', k === i));
+      dots.forEach((d, k) => d.classList.toggle('on', k === i));
+      counterEl.textContent = `${String(i + 1).padStart(2, '0')} / ${String(N).padStart(2, '0')}`;
+      arrowEl.href = projectUrl(i);
+
+      const swapText = () => { captionEl.textContent = p.title; brandEl.textContent = p.client; };
+      if (first) swapText();
+      else {
+        captionEl.classList.add('swap'); brandEl.classList.add('swap');
+        setTimeout(() => { swapText(); captionEl.classList.remove('swap'); brandEl.classList.remove('swap'); }, 220);
+      }
+
+      pairs.forEach((pair, k) => pair.forEach((o) => {
+        if (k === i) { o.spin = 4; o.actions.forEach(a => { a.reset(); a.play(); }); }
+      }));
+    }
+
+    addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); goTo(Math.min(N - 1, active + 1)); }
+      if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); goTo(Math.max(0, active - 1)); }
+    });
+
+    /* ---------- boot page (works even if 3D fails) ---------- */
+    sizeScroll();
+    readScroll();
+    addEventListener('scroll', readScroll, { passive: true });
+    addEventListener('resize', () => { sizeScroll(); readScroll(); });
+
+    /* =====================================================================
+       THREE.JS — two objects per project (loaded separately)
+       ===================================================================== */
+    init3D().catch((err) => console.warn('3D objects could not load:', err));
+
+    async function init3D() {
+    const THREE = await import('three');
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+    const { DRACOLoader } = await import('three/addons/loaders/DRACOLoader.js');
+    const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
+
+    const canvas = document.getElementById('obj-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+
+    const scene = new THREE.Scene();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+    const key = new THREE.DirectionalLight(0xffffff, 2.2);
+    key.position.set(4, 6, 8);
+    scene.add(key);
+
+    const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
+    camera.position.z = 10;
+
+    const slotPos = [new THREE.Vector3(), new THREE.Vector3()];
+    let slotSize = 1, vertical = true;
+
+    function layout() {
+      const visH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
+      const visW = visH * camera.aspect;
+      vertical = visH >= visW * 1.1;
+      if (vertical) {
+        slotPos[0].set(0, visH * 0.23, 0);
+        slotPos[1].set(0, -visH * 0.23, 0);
+        slotSize = Math.min(visW * 0.75, visH * 0.38);
+      } else {
+        slotPos[0].set(-visW * 0.23, 0, 0);
+        slotPos[1].set(visW * 0.23, 0, 0);
+        slotSize = Math.min(visW * 0.36, visH * 0.8);
+      }
+    }
+
+    function resize() {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      layout();
+    }
+
+    // center an object and scale it to fit a 1-unit box
+    function fit(obj) {
+      const box = new THREE.Box3().setFromObject(obj);
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+      const s = 1 / (Math.max(size.x, size.y, size.z) || 1);
+      obj.scale.multiplyScalar(s);
+      obj.position.sub(center.multiplyScalar(s));
+      const g = new THREE.Group();
+      g.add(obj);
+      return g;
+    }
+
+    /* ---- placeholder shapes (shown until your .glb loads) ---- */
+    const palettes = [
+      [0x3a2df0, 0xff4a1c], [0xd9c6e8, 0xf3ee83], [0x1fbf8f, 0xff7ab6],
+      [0xf2e63c, 0x4f93d6], [0xec6440, 0x3a2df0]
+    ];
+    function makePlaceholder(i, s) {
+      const [c1, c2] = palettes[(i + s) % palettes.length];
+      const kind = (i * 2 + s) % 4;
+      const g = new THREE.Group();
+      const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .35, metalness: .15, ...o });
+
+      if (kind === 0) {           // lamp
+        const shade = new THREE.Mesh(new THREE.ConeGeometry(1.1, .7, 96, 1, true), mat(c1, { side: THREE.DoubleSide }));
+        shade.position.y = .6;
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(.32, 48, 32), mat(c2, { emissive: c2, emissiveIntensity: .6 }));
+        bulb.position.y = .3;
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(.42, .72, 1.3, 96), mat(c1));
+        base.position.y = -.5;
+        g.add(shade, bulb, base);
+        g.rotation.z = .18;
+      } else if (kind === 1) {    // soft blob
+        const geo = new THREE.IcosahedronGeometry(1, 20);
+        const pos = geo.attributes.position, v = new THREE.Vector3();
+        for (let k = 0; k < pos.count; k++) {
+          v.fromBufferAttribute(pos, k);
+          v.multiplyScalar(1 + .2 * Math.sin(v.x * 3.1 + i) * Math.sin(v.y * 2.7 + s) * Math.sin(v.z * 3.3));
+          pos.setXYZ(k, v.x, v.y, v.z);
+        }
+        geo.computeVertexNormals();
+        g.add(new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color: 0xe3d2ea, roughness: .95, sheen: 1, sheenColor: new THREE.Color(c2) })));
+      } else if (kind === 2) {    // knot
+        g.add(new THREE.Mesh(new THREE.TorusKnotGeometry(.7, .24, 220, 32), mat(c1, { roughness: .2 })));
+      } else {                    // capsule + ring
+        const cap = new THREE.Mesh(new THREE.CapsuleGeometry(.42, .9, 12, 48), mat(c2));
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(.75, .16, 32, 96), mat(c1));
+        ring.rotation.x = Math.PI / 2.4;
+        g.add(cap, ring);
+      }
+      return g;
+    }
+
+    const draco = new DRACOLoader();
+    draco.setDecoderPath('https://unpkg.com/three@0.160.0/examples/jsm/libs/draco/gltf/');
+    const loader = new GLTFLoader();
+    loader.setDRACOLoader(draco);
+
+    pairs = projects.map((p, i) => [0, 1].map((slot) => {
+      const pivot = new THREE.Group();
+      const holder = new THREE.Group();
+      pivot.add(holder);
+      holder.add(fit(makePlaceholder(i, slot)));
+      pivot.visible = false;
+      scene.add(pivot);
+
+      const o = { pivot, holder, slot, s: 0, spin: 0, mixer: null, actions: [] };
+
+      loader.load(p.models[slot], (gltf) => {
+        holder.clear();
+        holder.add(fit(gltf.scene));
+        if (gltf.animations?.length) {
+          o.mixer = new THREE.AnimationMixer(gltf.scene);
+          o.actions = gltf.animations.map((clip) => o.mixer.clipAction(clip));
+          if (i === active) o.actions.forEach(a => a.play());
+        }
+      }, undefined, () => { /* missing .glb → keep placeholder */ });
+
+      return o;
+    }));
+
+    /* pointer tilt */
+    const pointer = { x: 0, y: 0 };
+    addEventListener('pointermove', (e) => {
+      pointer.x = (e.clientX / innerWidth) * 2 - 1;
+      pointer.y = (e.clientY / innerHeight) * 2 - 1;
+    }, { passive: true });
+
+    const clock = new THREE.Clock();
+    function tick() {
+      requestAnimationFrame(tick);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
+
+      pairs.forEach((pair, i) => pair.forEach((o) => {
+        const target = i === active ? 1 : 0;
+        o.s += (target - o.s) * 0.11;
+        o.pivot.visible = o.s > 0.004;
+        if (!o.pivot.visible) return;
+
+        const dir = o.slot === 0 ? 1 : -1;
+        o.pivot.scale.setScalar(Math.max(o.s, 0.0001) * slotSize);
+
+        // rise in from below when entering, float gently while active
+        o.pivot.position.copy(slotPos[o.slot]);
+        o.pivot.position.y += (1 - o.s) * -slotSize * 0.6 + Math.sin(t * 1.2 + o.slot * 1.7) * slotSize * 0.03;
+
+        o.pivot.rotation.y += dt * (0.35 + o.spin) * dir;
+        o.spin *= 0.94;
+        o.pivot.rotation.x += ((pointer.y * 0.35) - o.pivot.rotation.x) * 0.06;
+        o.pivot.rotation.z += ((-pointer.x * 0.2 * dir) - o.pivot.rotation.z) * 0.06;
+
+        if (o.mixer) o.mixer.update(dt);
+      }));
+
+      renderer.render(scene, camera);
+    }
+
+    resize();
+    tick();
+    addEventListener('resize', resize);
+    new ResizeObserver(resize).observe(canvas);
+    } // end init3D
+  </script>
+</body>
+</html>
