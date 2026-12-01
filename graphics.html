@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Graphics &amp; Illustrations — Twofold Studio</title>
+  <link rel="stylesheet" href="css/clash-display.css" />
+
+  <style>
+    :root {
+      --disp: 'ClashDisplay-Regular', sans-serif;
+      --disp-bold: 'ClashDisplay-Bold', sans-serif;
+      --ink: #111110;
+      --paper: #ffffff;
+      --muted: #6c6a60;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background: var(--paper); color: var(--ink);
+      font-family: var(--disp); -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; }
+
+    /* top bar */
+    .top {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+      padding: 16px clamp(16px, 3vw, 40px);
+      display: flex; justify-content: space-between; align-items: center;
+      pointer-events: none;
+    }
+    .top a {
+      pointer-events: auto;
+      font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+      background: rgba(255,255,255,.75); backdrop-filter: blur(6px);
+      padding: 6px 12px; border-radius: 999px;
+    }
+    .top a:hover { color: var(--ink); }
+    .top .brand { font-family: var(--disp-bold); font-size: 17px; letter-spacing: .02em; text-transform: none; color: var(--ink); }
+
+    /* ===== Floating board ===== */
+    .board {
+      position: relative;
+      width: 100%;
+      min-height: 100svh;      /* JS grows this if there are many images */
+      overflow: hidden;
+    }
+    .title {
+      position: absolute; left: 50%; top: 50vh; transform: translate(-50%, -50%);
+      z-index: 5;               /* sits between the back and front images */
+      margin: 0; width: 96%;
+      text-align: center; white-space: nowrap;
+      font-family: var(--disp); font-weight: 400;
+      font-size: clamp(34px, 8.6vw, 150px); line-height: 1; letter-spacing: -.02em;
+      pointer-events: none;
+    }
+
+    .piece {
+      appearance: none; background: none; border: 0; padding: 0; margin: 0;
+      position: absolute;
+      width: var(--w); left: var(--x); top: var(--y);
+      z-index: var(--z);
+      transform: translate(-50%, -50%) rotate(var(--r));
+      cursor: zoom-in;
+      transition: transform .45s cubic-bezier(.2,.8,.2,1), filter .3s ease, opacity .5s ease;
+      opacity: 0;
+    }
+    .piece.in { opacity: 1; }
+    .piece .float {
+      animation: drift var(--dur) ease-in-out var(--delay) infinite alternate;
+    }
+    /* drop-shadow follows the PNG's shape, so transparent areas stay clear */
+    .piece img, .piece .ph {
+      display: block; width: 100%; height: auto;
+      background: transparent;
+      filter: drop-shadow(0 10px 14px rgba(0,0,0,.14)) drop-shadow(0 2px 3px rgba(0,0,0,.08));
+      user-select: none; -webkit-user-drag: none;
+    }
+    .piece .ph {
+      aspect-ratio: var(--ar, 4/5);
+      display: grid; place-items: center; text-align: center; padding: 10px;
+      font-size: 12px; letter-spacing: .06em; color: rgba(17,17,16,.55);
+      background: var(--phc, #f3ee83);
+    }
+    .piece:hover {
+      transform: translate(-50%, -50%) rotate(0deg) scale(1.08);
+      z-index: 40;
+      filter: saturate(1.1);
+    }
+    .piece:focus { outline: none; }
+    .piece:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+    @media (max-width: 640px) {
+      .title { white-space: normal; font-size: 15vw; line-height: .95; }
+    }
+
+    @keyframes drift {
+      from { transform: translate(0, 0) rotate(0deg); }
+      to   { transform: translate(var(--dx), var(--dy)) rotate(var(--dr)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .piece .float { animation: none; }
+    }
+
+    /* ===== Viewer (lightbox) ===== */
+    .viewer {
+      position: fixed; inset: 0; z-index: 100;
+      display: grid; place-items: center;
+      background: rgba(255,255,255,0);
+      backdrop-filter: blur(0px);
+      pointer-events: none;
+      transition: background .45s ease, backdrop-filter .45s ease;
+    }
+    .viewer.open {
+      background: rgba(255,255,255,.88);
+      backdrop-filter: blur(10px);
+      pointer-events: auto;
+    }
+    .stage {
+      position: relative;
+      width: min(86vw, 900px); height: min(78svh, 900px);
+      touch-action: none;
+    }
+    .slide {
+      position: absolute; inset: 0;
+      display: grid; place-items: center;
+      transition: transform .6s cubic-bezier(.2,.8,.2,1), opacity .45s ease;
+    }
+    .slide img, .slide .ph {
+      max-width: 100%; max-height: 100%;
+      background: transparent;
+      filter: drop-shadow(0 20px 30px rgba(0,0,0,.2));
+      user-select: none; -webkit-user-drag: none;
+    }
+    .slide .ph {
+      width: min(100%, 560px); aspect-ratio: 4/5;
+      display: grid; place-items: center; font-size: 14px; letter-spacing: .06em; color: rgba(17,17,16,.6);
+      background: #f3ee83;
+    }
+
+    /* image that flies from the board to the centre */
+    .fly {
+      position: fixed; z-index: 110; pointer-events: none;
+      filter: drop-shadow(0 20px 30px rgba(0,0,0,.2));
+      transition: all .55s cubic-bezier(.2,.8,.2,1);
+    }
+
+    .v-ui {
+      position: fixed; z-index: 120; opacity: 0; pointer-events: none;
+      transition: opacity .3s ease;
+    }
+    .viewer.open ~ .v-ui { opacity: 1; pointer-events: auto; }
+    .v-close {
+      top: 16px; right: clamp(16px, 3vw, 40px);
+      width: 44px; height: 44px; border-radius: 999px;
+      border: 1px solid var(--ink); background: #fff; cursor: pointer;
+      font-size: 22px; line-height: 1;
+    }
+    .v-close:hover { background: var(--ink); color: #fff; }
+    .v-count {
+      left: 50%; bottom: 22px; transform: translateX(-50%);
+      font-size: 12px; letter-spacing: .16em; color: var(--muted);
+      font-variant-numeric: tabular-nums; text-align: center;
+    }
+    .v-count small { display: block; margin-top: 4px; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; opacity: .7; }
+    .v-nav {
+      top: 50%; transform: translateY(-50%);
+      width: 44px; height: 44px; border-radius: 999px;
+      border: 1px solid var(--ink); background: #fff; cursor: pointer; font-size: 18px;
+    }
+    .v-nav:hover { background: var(--ink); color: #fff; }
+    .v-prev { left: clamp(10px, 2vw, 32px); }
+    .v-next { right: clamp(10px, 2vw, 32px); }
+    @media (max-width: 640px) { .v-nav { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <a href="index.html#work">← Back</a>
+    <a class="brand" href="index.html">Twofold</a>
+  </div>
+
+  <main class="board" id="board">
+    <h1 class="title">Graphics &amp; Illustrations</h1>
+  </main>
+
+  <div class="viewer" id="viewer" aria-hidden="true">
+    <div class="stage" id="stage"></div>
+  </div>
+  <button class="v-ui v-close" id="vClose" aria-label="Close">×</button>
+  <button class="v-ui v-nav v-prev" id="vPrev" aria-label="Previous image">↑</button>
+  <button class="v-ui v-nav v-next" id="vNext" aria-label="Next image">↓</button>
+  <div class="v-ui v-count" id="vCount"></div>
+
+  <script>
+    /* =====================================================================
+       YOUR IMAGES
+       ---------------------------------------------------------------------
+       Put them in  images/section2/graphics/  named 1.png, 2.png, 3.png …
+       Set IMAGE_COUNT to how many you have.
+       If some are .jpg, list them in FILES instead, e.g.
+         const FILES = ['1.png', '2.jpg', 'poster.webp'];
+       ===================================================================== */
+    const FOLDER = 'images/section2/graphics/';
+    const IMAGE_COUNT = 8;
+    const FILES = null;   // or an array of file names
+
+    const files = FILES || Array.from({ length: IMAGE_COUNT }, (_, i) => `${i + 1}.png`);
+    const items = files.map((f) => ({ src: FOLDER + f, name: f, ok: true, ar: null }));
+
+    /* ---------- seeded random so the layout stays the same on reload ---------- */
+    let seed = 7;
+    const rand = () => (seed = (seed * 16807) % 2147483647, (seed - 1) / 2147483646);
+    const between = (a, b) => a + rand() * (b - a);
+
+    const placeholderColors = ['#f3ee83', '#cfe7f5', '#f7c9d6', '#d8ecdf', '#ffd2a6', '#e3d2ea'];
+
+    const board = document.getElementById('board');
+    const pieces = items.map((it, i) => {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'piece';
+      el.setAttribute('aria-label', `Open image ${i + 1}`);
+      el.style.setProperty('--dur', `${between(5, 9).toFixed(2)}s`);
+      el.style.setProperty('--delay', `${(-between(0, 9)).toFixed(2)}s`);
+      el.style.setProperty('--dx', `${between(-10, 10).toFixed(1)}px`);
+      el.style.setProperty('--dy', `${between(-14, 14).toFixed(1)}px`);
+      el.style.setProperty('--dr', `${between(-2, 2).toFixed(2)}deg`);
+      el.style.setProperty('--phc', placeholderColors[i % placeholderColors.length]);
+
+      const fl = document.createElement('div');
+      fl.className = 'float';
+      const img = document.createElement('img');
+      img.alt = `Graphics and illustration work ${i + 1}`;
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.addEventListener('load', () => { it.ar = img.naturalWidth / img.naturalHeight; });
+      img.addEventListener('error', () => {
+        it.ok = false;
+        const ph = document.createElement('div');
+        ph.className = 'ph';
+        ph.textContent = `Add ${it.name}`;
+        img.replaceWith(ph);
+      });
+      img.src = it.src;
+      fl.appendChild(img);
+      el.appendChild(fl);
+      el.addEventListener('click', () => openViewer(i, el));
+      board.appendChild(el);
+      return el;
+    });
+
+    /* ---------- scatter layout: jittered grid around the title ---------- */
+    function layout() {
+      seed = 7;
+      const W = innerWidth, H = innerHeight;
+      const n = pieces.length;
+      const phone = W < 640;
+      const cols = phone ? 3 : W < 1000 ? 4 : 5;
+      const rowsNeeded = Math.ceil(n / cols);
+      const rowH = phone ? H / 4.2 : H / 3.1;
+      const boardH = Math.max(H, rowsNeeded * rowH + rowH * 0.4);
+      board.style.minHeight = `${boardH}px`;
+
+      const cellW = W / cols;
+      const baseW = phone ? W * 0.27 : Math.min(cellW * 0.68, 240);
+
+      // keep the middle of the title mostly clear, like the reference
+      const titleEl = document.querySelector('.title');
+      const titleMid = Math.min(boardH, H) / 2;
+      const clear = (titleEl.offsetHeight || 120) * 0.55;
+
+      pieces.forEach((el, i) => {
+        const c = i % cols, r = Math.floor(i / cols);
+        let x = (c + 0.5) * cellW + between(-0.22, 0.22) * cellW;
+        let y = (r + 0.5) * (boardH / rowsNeeded) + between(-0.18, 0.18) * rowH;
+        const w = baseW * between(0.78, 1.18);
+        const half = w * 0.55;
+        if (Math.abs(y - titleMid) < clear + half * 0.5) {
+          y = titleMid + Math.sign(y - titleMid || 1) * (clear + half * 0.5);
+        }
+        el.style.setProperty('--x', `${x}px`);
+        el.style.setProperty('--y', `${y}px`);
+        el.style.setProperty('--w', `${w}px`);
+        el.style.setProperty('--r', `${between(-11, 11).toFixed(1)}deg`);
+        // roughly half the images go in front of the title, half behind
+        // about a third of the images sit in front of the title, the rest behind
+        el.style.setProperty('--z', rand() > 0.65 ? 10 + i : 1 + (i % 4));
+      });
+
+      // keep the title in the middle of the first screen
+      titleEl.style.top = `${titleMid}px`;
+    }
+
+    layout();
+    addEventListener('resize', layout);
+
+    // pop the pieces in one after another
+    pieces.forEach((el, i) => setTimeout(() => el.classList.add('in'), 80 + i * 55));
+
+    /* ---------- gentle parallax on mouse move ---------- */
+    addEventListener('pointermove', (e) => {
+      if (viewerOpen || e.pointerType !== 'mouse') return;
+      const mx = e.clientX / innerWidth - 0.5, my = e.clientY / innerHeight - 0.5;
+      pieces.forEach((el, i) => {
+        const depth = (i % 5 + 1) * 3;
+        el.querySelector('.float').style.translate = `${-mx * depth}px ${-my * depth}px`;
+      });
+    }, { passive: true });
+
+    /* =====================================================================
+       VIEWER — opens image in the centre, scroll / swipe / arrows for next
+       ===================================================================== */
+    const viewer = document.getElementById('viewer');
+    const stage = document.getElementById('stage');
+    const countEl = document.getElementById('vCount');
+    let viewerOpen = false, current = 0, locked = false, currentSlide = null;
+
+    function makeSlide(i) {
+      const s = document.createElement('div');
+      s.className = 'slide';
+      const it = items[i];
+      if (it.ok) {
+        const img = document.createElement('img');
+        img.src = it.src;
+        img.alt = `Graphics and illustration work ${i + 1}`;
+        s.appendChild(img);
+      } else {
+        const ph = document.createElement('div');
+        ph.className = 'ph';
+        ph.textContent = `Add ${it.name}`;
+        s.appendChild(ph);
+      }
+      return s;
+    }
+
+    function updateCount() {
+      countEl.innerHTML = `${String(current + 1).padStart(2, '0')} / ${String(items.length).padStart(2, '0')}<small>Scroll for next</small>`;
+    }
+
+    // where the image will sit in the centre (to animate the fly-in)
+    function targetRect(i) {
+      const sr = stage.getBoundingClientRect();
+      const ar = items[i].ar || 0.8;
+      let w = sr.width, h = w / ar;
+      if (h > sr.height) { h = sr.height; w = h * ar; }
+      return { left: sr.left + (sr.width - w) / 2, top: sr.top + (sr.height - h) / 2, width: w, height: h };
+    }
+
+    function openViewer(i, fromEl) {
+      viewerOpen = true;
+      current = i;
+      viewer.classList.add('open');
+      viewer.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+      updateCount();
+      stage.innerHTML = '';
+
+      const thumb = fromEl.querySelector('img');
+      if (thumb && items[i].ok && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        // fly the thumbnail from the board to the centre
+        const r = thumb.getBoundingClientRect();
+        const fly = document.createElement('img');
+        fly.className = 'fly';
+        fly.src = items[i].src;
+        Object.assign(fly.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+        document.body.appendChild(fly);
+        fromEl.style.visibility = 'hidden';
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          const t = targetRect(i);
+          Object.assign(fly.style, { left: t.left + 'px', top: t.top + 'px', width: t.width + 'px', height: t.height + 'px' });
+        }));
+        setTimeout(() => {
+          currentSlide = makeSlide(i);
+          stage.appendChild(currentSlide);
+          fly.remove();
+          fromEl.style.visibility = '';
+        }, 560);
+      } else {
+        currentSlide = makeSlide(i);
+        stage.appendChild(currentSlide);
+      }
+      document.getElementById('vClose').focus({ preventScroll: true });
+    }
+
+    function closeViewer() {
+      if (!viewerOpen) return;
+      viewerOpen = false;
+      viewer.classList.remove('open');
+      viewer.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+      if (currentSlide) {
+        currentSlide.style.opacity = '0';
+        currentSlide.style.transform = 'scale(.92)';
+      }
+      setTimeout(() => { if (!viewerOpen) stage.innerHTML = ''; }, 450);
+      pieces[current].focus({ preventScroll: true });
+    }
+
+    // dir = 1 next, -1 previous; image slides up/down like scrolling
+    function go(dir) {
+      if (!viewerOpen || locked || !currentSlide) return;
+      locked = true;
+      const old = currentSlide;
+      current = (current + dir + items.length) % items.length;
+      const s = makeSlide(current);
+      s.style.transform = `translateY(${dir * 70}%) rotate(${dir * 4}deg)`;
+      s.style.opacity = '0';
+      stage.appendChild(s);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        old.style.transform = `translateY(${-dir * 70}%) rotate(${-dir * 4}deg)`;
+        old.style.opacity = '0';
+        s.style.transform = 'none';
+        s.style.opacity = '1';
+      }));
+      currentSlide = s;
+      updateCount();
+      setTimeout(() => { old.remove(); locked = false; }, 620);
+    }
+
+    // mouse wheel / trackpad: one image per gesture
+    let wheelAcc = 0, wheelTimer;
+    viewer.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      wheelAcc += e.deltaY + e.deltaX;
+      clearTimeout(wheelTimer);
+      wheelTimer = setTimeout(() => (wheelAcc = 0), 180);
+      if (Math.abs(wheelAcc) > 40 && !locked) { go(wheelAcc > 0 ? 1 : -1); wheelAcc = 0; }
+    }, { passive: false });
+
+    // touch swipe (up/down or left/right)
+    let ts = null;
+    viewer.addEventListener('touchstart', (e) => { ts = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }, { passive: true });
+    viewer.addEventListener('touchend', (e) => {
+      if (!ts) return;
+      const dx = e.changedTouches[0].clientX - ts.x, dy = e.changedTouches[0].clientY - ts.y;
+      const d = Math.abs(dy) > Math.abs(dx) ? dy : dx;
+      if (Math.abs(d) > 40) go(d < 0 ? 1 : -1);
+      ts = null;
+    });
+
+    // click outside the image closes
+    viewer.addEventListener('click', (e) => {
+      if (!e.target.closest('.slide img, .slide .ph')) closeViewer();
+    });
+
+    document.getElementById('vClose').addEventListener('click', closeViewer);
+    document.getElementById('vPrev').addEventListener('click', () => go(-1));
+    document.getElementById('vNext').addEventListener('click', () => go(1));
+
+    addEventListener('keydown', (e) => {
+      if (!viewerOpen) return;
+      if (e.key === 'Escape') closeViewer();
+      if (['ArrowDown', 'ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(1); }
+      if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(-1); }
+    });
+  </script>
+</body>
+</html>
