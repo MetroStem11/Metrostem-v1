@@ -119,22 +119,28 @@
     }
     .stage {
       position: relative;
-      width: min(86vw, 900px); height: min(78svh, 900px);
+      width: min(86vw, 900px); height: min(78vh, 78dvh, 900px);
       touch-action: none;
     }
     .slide {
       position: absolute; inset: 0;
-      display: grid; place-items: center;
+      display: block;
       transition: transform .6s cubic-bezier(.2,.8,.2,1), opacity .45s ease;
     }
+    .slide img {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: contain;          /* always fits inside the box, centred */
+      object-position: center;
+    }
     .slide img, .slide .ph {
-      max-width: 100%; max-height: 100%;
       background: transparent;
       filter: drop-shadow(0 20px 30px rgba(0,0,0,.2));
       user-select: none; -webkit-user-drag: none;
     }
     .slide .ph {
-      width: min(100%, 560px); aspect-ratio: 4/5;
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: min(100%, 560px); max-height: 100%; aspect-ratio: 4/5;
       display: grid; place-items: center; font-size: 14px; letter-spacing: .06em; color: rgba(17,17,16,.6);
       background: #f3ee83;
     }
