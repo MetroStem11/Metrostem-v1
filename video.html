@@ -30,7 +30,7 @@
     /* ===== header: 3D logo left, link right ===== */
     .head { position: fixed; top: 0; left: 0; right: 0; z-index: 20; padding: clamp(10px, 1.6vw, 24px) var(--pad); display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
     .logo { width: clamp(140px, 16vw, 250px); height: clamp(120px, 14vw, 220px); margin-left: clamp(0px, 1.6vw, 24px); overflow: hidden; position: relative; pointer-events: auto; }
-    .logo spline-viewer { width: 100%; height: calc(100% + 60px); margin-bottom: -60px; display: block; }
+    .logo spline-viewer { background: transparent; --background: transparent; width: 100%; height: calc(100% + 60px); margin-bottom: -60px; display: block; }
     .logo .fallback { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--disp); font-size: 18px; color: var(--yellow); pointer-events: none; z-index: -1; }
     .link {
       margin-top: clamp(30px, 6vw, 90px); margin-right: clamp(0px, 4vw, 70px);
@@ -51,11 +51,12 @@
       position: fixed; left: 0; right: 0; top: 33%;
       overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
       padding: 0 0 0 0; display: flex; gap: var(--gap); align-items: flex-start;
-      scroll-snap-type: x proximity; scroll-padding: 0; cursor: grab;
+      cursor: grab; overscroll-behavior-x: contain;
     }
     .rail::-webkit-scrollbar { display: none; }
-    .rail.drag { cursor: grabbing; scroll-snap-type: none; }
-    .card { flex: 0 0 auto; margin: 0; width: calc((100vw - var(--gap) * 2) / 3); scroll-snap-align: start; opacity: 0; transform: translateY(26px); }
+    .rail.drag { cursor: grabbing; }
+    .rail.drag .card { pointer-events: none; }
+    .card { flex: 0 0 auto; margin: 0; width: calc((100vw - var(--gap) * 2) / 3); opacity: 0; transform: translateY(26px); }
     .card.in { opacity: 1; transform: none; transition: opacity .8s ease, transform .9s cubic-bezier(.2,.8,.2,1); }
     .thumb {
       position: relative; width: 100%; aspect-ratio: 3 / 2; overflow: hidden; border-radius: 0;
@@ -95,6 +96,8 @@
     .slide { position: absolute; inset: 0; transition: transform .95s cubic-bezier(.77,0,.18,1); will-change: transform; }
     .slide video, .slide img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; background: #000; }
     .slide .note { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; letter-spacing: .1em; color: rgba(255,255,255,.55); text-align: center; padding: 20px; z-index: 1; background: rgba(0,0,0,.35); }
+    .slide .yt { position: absolute; left: 50%; top: 50%; width: max(100vw, 177.78vh); height: max(100vh, 56.25vw); transform: translate(-50%, -50%); pointer-events: none; }
+    .slide .yt iframe { width: 100%; height: 100%; border: 0; display: block; }
     .shade { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(to bottom, rgba(0,0,0,.45), rgba(0,0,0,0) 22%, rgba(0,0,0,0) 62%, rgba(0,0,0,.6)); }
 
     .p-brand { position: absolute; z-index: 5; left: var(--pad); top: clamp(14px, 2vw, 28px); font-family: var(--disp); font-size: clamp(28px, 4.4vw, 66px); line-height: .9; letter-spacing: -.02em; color: var(--white); text-transform: uppercase; }
@@ -135,7 +138,7 @@
   <header class="head">
     <div class="logo">
       <span class="fallback">Twofold</span>
-      <spline-viewer id="splineLogo" url="https://prod.spline.design/qbMoYoATDuvzroQA/scene.splinecode"></spline-viewer>
+      <spline-viewer id="splineLogo" url="https://prod.spline.design/qbMoYoATDuvzroQA/scene.splinecode" background="transparent"></spline-viewer>
     </div>
     <a class="link" id="topLink" href="#" target="_blank" rel="noopener"></a>
   </header>
@@ -168,19 +171,30 @@
        Edit the list below: one line per video (title, client, optional link
        and credits). Add or remove lines freely.
        To use other names:  { poster: 'a.jpg', src: 'a.mp4', … }
+       To host a video elsewhere, paste its full link:  { src: 'https://…/1.mp4', … }
        ===================================================================== */
     const ROOT = 'images/section2/video/';
     const VIDEOS = [
-      { title: 'Off Menu with Girija', client: 'Loco Otro',  link: '', credits: ['Director — Name', 'Edit — Name', 'Colour — Name'] },
-      { title: 'Video 2',              client: 'Le Plaisir', link: '', credits: ['Director — Name', 'Edit — Name'] },
-      { title: 'Video 3',              client: 'Como Agua',  link: '', credits: ['Director — Name', 'Edit — Name'] },
-      { title: 'Video 4',              client: 'Client',     link: '', credits: [] },
+      // For a YouTube video add:  youtube: 'https://youtu.be/XXXXXXXXXXX'
+ { title: 'Off Menu with Girija', client: 'Loco Otro',  youtube: 'https://youtu.be/e1ZAA8Do5k0?si=EMYUDEIXdOpO4MFX', credits: ['Director — Name', 'Edit — Name', 'Colour — Name'] },
+      { title: 'Video 2',              client: 'Le Plaisir', youtube: 'https://youtu.be/QuPzRnqN-Bw', credits: ['Director — Name', 'Edit — Name'] },
+      { title: 'Video 3',              client: 'Como Agua',  youtube: 'https://youtu.be/e1ZAA8Do5k0?si=EMYUDEIXdOpO4MFX', credits: ['Director — Name', 'Edit — Name'] },
+      { title: 'Video 4',              client: 'Client',     link: 'https://youtu.be/e5LShHAE03A?si=XgQOm1W4YV4O5sll', credits: [] },
       { title: 'Video 5',              client: 'Client',     link: '', credits: [] },
       { title: 'Video 6',              client: 'Client',     link: '', credits: [] }
     ];
+    function ytId(u) {
+      if (!u) return null;
+      const m = String(u).match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/|live\/)([\w-]{11})/) || String(u).match(/^([\w-]{11})$/);
+      return m ? m[1] : null;
+    }
     VIDEOS.forEach((v, i) => {
-      v.poster = ROOT + (v.poster || `${i + 1}.png`);
-      v.src = ROOT + (v.src || `${i + 1}.mp4`);
+      const full = (f) => (/^(https?:)?\/\//.test(f) ? f : ROOT + f);   // full web links work too
+      v.yt = ytId(v.youtube);
+      v.customPoster = !!v.poster;
+      // YouTube videos use YouTube's own picture unless you give a poster
+      v.poster = full(v.poster || (v.yt ? `https://i.ytimg.com/vi/${v.yt}/maxresdefault.jpg` : `${i + 1}.png`));
+      v.src = full(v.src || `${i + 1}.mp4`);
     });
 
     const colors = ['#2a2118', '#1c2a33', '#33202a', '#25301f', '#2f2a3d', '#3a3320'];
@@ -193,8 +207,15 @@
       const el = $('splineLogo');
       if (!el || !el.shadowRoot) return requestAnimationFrame(hideBadge);
       const st = document.createElement('style');
-      st.textContent = '#logo, a[href*="spline"] { display:none !important; } canvas { touch-action: none !important; }';
+      st.textContent = '#logo, a[href*="spline"] { display:none !important; } canvas { touch-action: none !important; } :host, #container, canvas { background: transparent !important; }';
       el.shadowRoot.appendChild(st);
+      // also ask the Spline scene itself for a see-through background (tries for ~15s while it loads)
+      let tries = 0;
+      const clear = () => {
+        try { if (el._spline && el._spline.setBackgroundColor) { el._spline.setBackgroundColor('transparent'); return; } } catch (e) {}
+        if (++tries < 60) setTimeout(clear, 250);
+      };
+      clear();
     })();
 
     /* ---------- thumbnail row ---------- */
@@ -210,11 +231,23 @@
       th.setAttribute('role', 'button');
       th.setAttribute('aria-label', `Play ${v.title}`);
       const img = document.createElement('img');
-      img.alt = v.title; img.loading = 'lazy'; img.decoding = 'async';
-      img.addEventListener('error', () => {
-        const ph = document.createElement('div'); ph.className = 'ph'; ph.textContent = `Add ${v.poster}`; img.replaceWith(ph);
+      img.alt = v.title; img.loading = 'lazy'; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
+      // YouTube thumbnails: try the biggest size first, then smaller ones
+      const useYT = v.yt && !v.customPoster;
+      const SIZES = ['maxresdefault', 'sddefault', 'hqdefault', 'mqdefault'];
+      let tryN = 0;
+      const nextThumb = () => { if (!useYT || tryN >= SIZES.length) return false; img.src = `https://i.ytimg.com/vi/${v.yt}/${SIZES[tryN++]}.jpg`; return true; };
+      img.addEventListener('load', () => {
+        if (useYT && img.naturalWidth <= 120 && nextThumb()) return;   // YouTube's grey "no picture" placeholder
+        if (useYT) v.poster = img.src;
       });
-      img.src = v.poster;
+      img.addEventListener('error', () => {
+        if (nextThumb()) return;
+        const ph = document.createElement('div'); ph.className = 'ph';
+        ph.textContent = v.youtube && !v.yt ? "Couldn't read this YouTube link" : v.yt ? 'No YouTube thumbnail — add poster: "your-image.png"' : `Add ${v.poster}`;
+        img.replaceWith(ph);
+      });
+      if (!nextThumb()) img.src = v.poster;
       const play = document.createElement('span'); play.className = 'play';
       th.append(img, play);
       const cap = document.createElement('figcaption');
@@ -227,7 +260,7 @@
       let pv = null;
       f.addEventListener('mouseenter', () => {
         if (v.link) { topLink.textContent = v.link.replace(/^https?:\/\//, ''); topLink.href = v.link; topLink.classList.add('on'); }
-        if (matchMedia('(hover: none)').matches) return;
+        if (matchMedia('(hover: none)').matches || v.yt) return;
         if (!pv) {
           pv = document.createElement('video');
           pv.muted = true; pv.loop = true; pv.playsInline = true; pv.preload = 'metadata';
@@ -249,14 +282,38 @@
     /* wheel → sideways with easing, drag, and the › button */
     let target = 0, pos = 0, raf = 0, moved = false;
     const maxS = () => rail.scrollWidth - rail.clientWidth;
-    const tick = () => { pos += (target - pos) * 0.12; if (Math.abs(target - pos) < .4) pos = target; rail.scrollLeft = pos; raf = pos !== target ? requestAnimationFrame(tick) : 0; };
+    let last = 0;
+    const tick = (now) => {
+      const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+      pos += (target - pos) * (1 - Math.exp(-dt * 7));          // smooth, same speed on any screen
+      if (Math.abs(target - pos) < .3) { pos = target; raf = 0; last = 0; } else raf = requestAnimationFrame(tick);
+      rail.scrollLeft = pos;
+    };
     const nudge = (d) => { target = Math.max(0, Math.min(maxS(), target + d)); if (!raf) raf = requestAnimationFrame(tick); };
-    rail.addEventListener('wheel', (e) => { e.preventDefault(); nudge((Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * 1.1); }, { passive: false });
+    // scrolling anywhere on the page moves the row (until a video is open)
+    addEventListener('wheel', (e) => {
+      if (openIdx >= 0) return;
+      e.preventDefault();
+      const d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      nudge(d * (e.deltaMode === 1 ? 32 : 1) * 1.25);
+    }, { passive: false });
     rail.addEventListener('scroll', () => { if (!raf) target = pos = rail.scrollLeft; }, { passive: true });
-    let drag = null;
-    rail.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') { drag = { x: e.clientX, s: rail.scrollLeft }; moved = false; } });
-    addEventListener('pointermove', (e) => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 5) { moved = true; rail.classList.add('drag'); } if (moved) { target = pos = Math.max(0, Math.min(maxS(), drag.s - dx)); rail.scrollLeft = pos; } });
-    addEventListener('pointerup', () => { drag = null; rail.classList.remove('drag'); setTimeout(() => (moved = false), 0); });
+    let drag = null, vel = 0, lastX = 0, lastT = 0;
+    rail.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') { drag = { x: e.clientX, s: rail.scrollLeft }; moved = false; vel = 0; lastX = e.clientX; lastT = performance.now(); } });
+    addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x;
+      if (Math.abs(dx) > 5) { moved = true; rail.classList.add('drag'); }
+      if (moved) {
+        const now = performance.now(); vel = (lastX - e.clientX) / Math.max(1, now - lastT); lastX = e.clientX; lastT = now;
+        target = pos = Math.max(0, Math.min(maxS(), drag.s - dx)); rail.scrollLeft = pos;
+      }
+    });
+    addEventListener('pointerup', () => {
+      const was = moved; drag = null; rail.classList.remove('drag');
+      if (was) nudge(vel * 260);                                  // let it glide after you let go
+      setTimeout(() => (moved = false), 0);
+    });
     $('nextBtn').addEventListener('click', () => nudge(rail.clientWidth * 0.5));
 
     /* =====================================================================
@@ -265,9 +322,62 @@
     const player = $('player');
     let openIdx = -1, cur = null, curSlide = null, locked = false, muted = false;
 
+    /* ---- YouTube: loaded once, then wrapped so it behaves like a <video> ---- */
+    let ytApi = null;
+    function loadYT() {
+      if (ytApi) return ytApi;
+      ytApi = new Promise((res, rej) => {
+        if (window.YT && YT.Player) return res(YT);
+        const prev = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => { if (prev) prev(); res(window.YT); };
+        const t = document.createElement('script'); t.src = 'https://www.youtube.com/iframe_api'; t.onerror = rej;
+        document.head.appendChild(t);
+      });
+      return ytApi;
+    }
+
+    function makeYT(s, v) {
+      const holder = document.createElement('div'); holder.className = 'yt';
+      const inner = document.createElement('div'); holder.appendChild(inner);
+      s.appendChild(holder);
+      let player = null, ready = false, state = -1, wantPlay = false, mutedFlag = muted;
+      const note = (t) => { const n = document.createElement('div'); n.className = 'note'; n.textContent = t; s.appendChild(n); };
+      const ctl = {
+        isYT: true,
+        get paused() { return !(state === 1 || state === 3); },
+        get currentTime() { return ready && player.getCurrentTime ? player.getCurrentTime() : 0; },
+        set currentTime(t) { if (ready) player.seekTo(t, true); },
+        get duration() { return ready && player.getDuration ? player.getDuration() : 0; },
+        get muted() { return mutedFlag; },
+        set muted(m) { mutedFlag = m; if (ready) (m ? player.mute() : player.unMute()); },
+        play() { wantPlay = true; if (ready) player.playVideo(); return Promise.resolve(); },
+        pause() { wantPlay = false; if (ready) player.pauseVideo(); },
+        get autoplayBlocked() { return wantPlay && ready && state !== 1 && state !== 3; },
+        destroy() { try { player && player.destroy(); } catch (e) {} }
+      };
+      loadYT().then((YT) => {
+        player = new YT.Player(inner, {
+          videoId: v.yt,
+          playerVars: { controls: 0, rel: 0, modestbranding: 1, playsinline: 1, disablekb: 1, iv_load_policy: 3, fs: 0, cc_load_policy: 0, ...(location.protocol.startsWith('http') ? { origin: location.origin } : {}) },
+          events: {
+            onReady: () => { ready = true; mutedFlag ? player.mute() : player.unMute(); if (wantPlay) player.playVideo(); },
+            onStateChange: (e) => { state = e.data; if (e.data === 0) { player.seekTo(0); player.playVideo(); } },
+            onError: () => note("This video can't be played here (embedding may be turned off)")
+          }
+        });
+      }).catch(() => note('Could not load YouTube. Check your internet connection.'));
+      return ctl;
+    }
+
     function buildSlide(i) {
       const v = VIDEOS[i];
       const s = document.createElement('div'); s.className = 'slide';
+      if (v.yt) {
+        const bg = document.createElement('img'); bg.referrerPolicy = 'no-referrer'; bg.src = v.poster; bg.alt = ''; bg.addEventListener('error', () => bg.remove());
+        s.appendChild(bg);
+        s._video = makeYT(s, v);
+        return s;
+      }
       const vid = document.createElement('video');
       vid.playsInline = true; vid.loop = true; vid.muted = muted; vid.preload = 'auto'; vid.poster = v.poster;
       vid.addEventListener('error', () => {
@@ -303,6 +413,10 @@
       curSlide = slide; cur = slide._video;
       cur.muted = muted;
       const p = cur.play(); if (p) p.catch(() => { cur.muted = true; muted = true; cur.play().catch(() => {}); });
+      if (cur.isYT) {                       // browser blocked sound autoplay → start muted
+        const c = cur;
+        setTimeout(() => { if (cur === c && c.autoplayBlocked) { muted = true; c.muted = true; c.play(); } }, 1800);
+      }
     }
 
     function setClip(r) {
@@ -332,7 +446,7 @@
       setClip(cards[idx].th.getBoundingClientRect());
       player.classList.remove('open'); player.setAttribute('aria-hidden', 'true');
       history.replaceState(null, '', location.pathname);
-      setTimeout(() => { player.classList.remove('closing'); player.querySelectorAll('.slide').forEach(n => n.remove()); cur = null; }, 820);
+      setTimeout(() => { player.classList.remove('closing'); player.querySelectorAll('.slide').forEach(n => n.remove()); if (cur && cur.destroy) cur.destroy(); cur = null; }, 820);
     }
 
     function go(dir) {
@@ -349,7 +463,7 @@
         s.style.transform = 'none';
       }));
       activate(s);
-      setTimeout(() => { oldVid.pause(); old.remove(); locked = false; }, 980);
+      setTimeout(() => { oldVid.pause(); if (oldVid.destroy) oldVid.destroy(); old.remove(); locked = false; }, 980);
     }
 
     /* wheel / swipe / keys → next & previous video */
