@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>People — Photos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #ffffff;
+      overflow: hidden;
+      font-family: 'Space Grotesk', sans-serif;
+      user-select: none;
+    }
+
+    /* Minimal floating navigation */
+    .top-nav {
+      position: fixed;
+      top: 20px;
+      left: 22px;
+      right: 22px;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .nav-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: rgba(15, 15, 15, 0.55);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #ffffff;
+      text-decoration: none;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transition: background 0.3s ease, transform 0.3s ease;
+    }
+
+    .nav-pill:hover {
+      background: rgba(15, 15, 15, 0.85);
+      transform: translateY(-1px);
+    }
+
+    /* Full-Screen Horizontal Scroll-Driven Viewport */
+    .gallery-viewport {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      padding: 4px;
+      background-color: #ffffff;
+      cursor: grab;
+    }
+
+    .gallery-viewport:active {
+      cursor: grabbing;
+    }
+
+    .gallery-track {
+      display: flex;
+      height: 100%;
+      gap: 4px;
+      will-change: transform;
+      backface-visibility: hidden;
+    }
+
+    .photo-card {
+      position: relative;
+      flex: 0 0 54vw;
+      min-width: 340px;
+      height: 100%;
+      border-radius: 4px;
+      overflow: hidden;
+      background-color: #111111;
+      cursor: zoom-in;
+      contain: layout paint;
+    }
+
+    /* Alternating editorial widths */
+    .photo-card:nth-child(even) {
+      flex: 0 0 44vw;
+    }
+
+    .photo-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+      pointer-events: none;
+      will-change: transform;
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .photo-card:hover img {
+      transform: scale(1.035);
+    }
+
+    /* Subtle bottom vignette for crisp editorial caption */
+    .photo-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to top,
+        rgba(0, 0, 0, 0.42) 0%,
+        rgba(0, 0, 0, 0.06) 28%,
+        rgba(0, 0, 0, 0) 100%
+      );
+      pointer-events: none;
+    }
+
+    /* Centered bottom uppercase serif caption */
+    .photo-caption {
+      position: absolute;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      z-index: 2;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-weight: 700;
+      font-size: clamp(1.05rem, 1.45vw, 1.4rem);
+      letter-spacing: 0.14em;
+      color: rgba(255, 255, 255, 0.92);
+      text-transform: uppercase;
+      white-space: nowrap;
+      pointer-events: none;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Fullscreen Lightbox Modal */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(10, 10, 10, 0.95);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .lightbox.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .lightbox img {
+      max-width: 92vw;
+      max-height: 90vh;
+      border-radius: 6px;
+      object-fit: contain;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      transform: scale(0.95);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .lightbox.active img {
+      transform: scale(1);
+    }
+
+    .lightbox-btn {
+      position: fixed;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      font-size: 1.35rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.25s ease, transform 0.25s ease;
+    }
+
+    .lightbox-btn:hover {
+      background: rgba(255, 255, 255, 0.25);
+      transform: scale(1.06);
+    }
+
+    .lightbox-close {
+      top: 24px;
+      right: 24px;
+    }
+
+    .lightbox-prev {
+      left: 24px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    .lightbox-next {
+      right: 24px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    @media (max-width: 768px) {
+      .photo-card,
+      .photo-card:nth-child(even) {
+        flex: 0 0 85vw;
+        min-width: 280px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="top-nav">
+    <a href="photos.html" class="nav-pill">&#8592; Back to Photos</a>
+    <div class="nav-pill" style="cursor: default;">People</div>
+  </header>
+
+  <main class="gallery-viewport" id="viewport">
+    <div class="gallery-track" id="track">
+      <div class="photo-card" data-index="0">
+        <img src="images/section2/photo/pepole.jpg" alt="People 1" decoding="async" />
+        <span class="photo-caption">PEOPLE 01</span>
+      </div>
+      <div class="photo-card" data-index="1">
+        <img src="images/section2/photo/pepole/1.jpg" alt="People 2" decoding="async" />
+        <span class="photo-caption">PEOPLE 02</span>
+      </div>
+      <div class="photo-card" data-index="2">
+        <img src="images/section2/photo/pepole/2.jpg" alt="People 3" decoding="async" />
+        <span class="photo-caption">PEOPLE 03</span>
+      </div>
+      <div class="photo-card" data-index="3">
+        <img src="images/section2/photo/pepole/3.jpg" alt="People 4" decoding="async" />
+        <span class="photo-caption">PEOPLE 04</span>
+      </div>
+      <div class="photo-card" data-index="4">
+        <img src="images/section2/photo/pepole/4.jpg" alt="People 5" decoding="async" />
+        <span class="photo-caption">PEOPLE 05</span>
+      </div>
+      <div class="photo-card" data-index="5">
+        <img src="images/section2/photo/pepole/5.jpg" alt="People 6" decoding="async" />
+        <span class="photo-caption">PEOPLE 06</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- Big Screen Lightbox -->
+  <div class="lightbox" id="lightbox">
+    <button class="lightbox-btn lightbox-close" id="lbClose" aria-label="Close">&times;</button>
+    <button class="lightbox-btn lightbox-prev" id="lbPrev" aria-label="Previous">&#8249;</button>
+    <img id="lbImage" src="" alt="Expanded Photo" />
+    <button class="lightbox-btn lightbox-next" id="lbNext" aria-label="Next">&#8250;</button>
+  </div>
+
+  <script>
+    const viewport = document.getElementById('viewport');
+    const track = document.getElementById('track');
+    const cards = Array.from(track.querySelectorAll('.photo-card'));
+
+    let targetPos = 0;
+    let currentPos = 0;
+    let maxScroll = 0;
+    let isDragging = false;
+    let startX = 0;
+    let dragDistance = 0;
+
+    function measureTrack() {
+      maxScroll = Math.max(0, track.scrollWidth - viewport.clientWidth + 8);
+      targetPos = Math.max(0, Math.min(targetPos, maxScroll));
+    }
+
+    window.addEventListener('resize', measureTrack);
+    window.addEventListener('load', measureTrack);
+    measureTrack();
+
+    // Smooth vertical/horizontal mouse wheel & trackpad scrolling
+    window.addEventListener('wheel', (e) => {
+      if (lightbox.classList.contains('active')) return;
+      const delta = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      targetPos = Math.max(0, Math.min(targetPos + delta * 1.1, maxScroll));
+    }, { passive: true });
+
+    // Drag to scroll
+    viewport.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      startX = e.pageX;
+      dragDistance = 0;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      const dx = e.pageX - startX;
+      startX = e.pageX;
+      dragDistance += Math.abs(dx);
+      targetPos = Math.max(0, Math.min(targetPos - dx * 1.25, maxScroll));
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDragging = false;
+    });
+
+    // Touch swipe support
+    let touchStartX = 0;
+    viewport.addEventListener('touchstart', (e) => {
+      isDragging = true;
+      touchStartX = e.touches[0].clientX;
+      dragDistance = 0;
+    }, { passive: true });
+
+    viewport.addEventListener('touchmove', (e) => {
+      const dx = e.touches[0].clientX - touchStartX;
+      touchStartX = e.touches[0].clientX;
+      dragDistance += Math.abs(dx);
+      targetPos = Math.max(0, Math.min(targetPos - dx * 1.25, maxScroll));
+    }, { passive: true });
+
+    viewport.addEventListener('touchend', () => {
+      isDragging = false;
+    });
+
+    // Smooth inertial lerp animation loop (moves only on user scroll/drag/keys)
+    function animate() {
+      currentPos += (targetPos - currentPos) * 0.1;
+      track.style.transform = `translate3d(${-currentPos.toFixed(2)}px, 0, 0)`;
+      requestAnimationFrame(animate);
+    }
+    requestAnimationFrame(animate);
+
+    // Lightbox logic
+    const lightbox = document.getElementById('lightbox');
+    const lbImage = document.getElementById('lbImage');
+    let activeIndex = 0;
+
+    function openLightbox(index) {
+      activeIndex = (index + cards.length) % cards.length;
+      lbImage.src = cards[activeIndex].querySelector('img').src;
+      lightbox.classList.add('active');
+    }
+
+    function closeLightbox() {
+      lightbox.classList.remove('active');
+    }
+
+    cards.forEach((card, idx) => {
+      card.addEventListener('click', () => {
+        if (dragDistance < 8) {
+          openLightbox(idx);
+        }
+      });
+    });
+
+    document.getElementById('lbClose').addEventListener('click', closeLightbox);
+    document.getElementById('lbPrev').addEventListener('click', (e) => {
+      e.stopPropagation();
+      openLightbox(activeIndex - 1);
+    });
+    document.getElementById('lbNext').addEventListener('click', (e) => {
+      e.stopPropagation();
+      openLightbox(activeIndex + 1);
+    });
+
+    lightbox.addEventListener('click', (e) => {
+      if (e.target === lightbox) closeLightbox();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (lightbox.classList.contains('active')) {
+        if (e.key === 'Escape') closeLightbox();
+        if (e.key === 'ArrowRight') openLightbox(activeIndex + 1);
+        if (e.key === 'ArrowLeft') openLightbox(activeIndex - 1);
+      } else {
+        if (e.key === 'ArrowRight') targetPos = Math.min(targetPos + 420, maxScroll);
+        if (e.key === 'ArrowLeft') targetPos = Math.max(targetPos - 420, 0);
+      }
+    });
+  </script>
+</body>
+</html>
