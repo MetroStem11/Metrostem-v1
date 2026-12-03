@@ -1,365 +1,177 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Photo — Twofold Studio</title>
-  <link rel="stylesheet" href="css/clash-display.css" />
-
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Photos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
-    :root {
-      --disp: 'ClashDisplay-Bold', sans-serif;
-      --body: 'ClashDisplay-Regular', system-ui, sans-serif;
-      --ink: #111110;
-      --paper: #ffffff;
-      --yellow: #f3ee83;
-      --muted: #6c6a60;
-      --gap: 12px;
-      --radius: clamp(18px, 2.4vw, 34px);
-      --bar: 64px;
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
     }
-    * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; height: 100%; }
-    body {
-      background: var(--paper); color: var(--ink);
-      font-family: var(--body); -webkit-font-smoothing: antialiased;
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #ffffff;
       overflow: hidden;
-    }
-    a { color: inherit; text-decoration: none; }
-    button { font: inherit; color: inherit; }
-
-    /* top bar */
-    .top {
-      position: fixed; top: 0; left: 0; right: 0; height: var(--bar); z-index: 60;
-      padding: 0 clamp(14px, 2vw, 28px);
-      display: flex; justify-content: space-between; align-items: center; gap: 12px;
-    }
-    .top a, .top .page {
-      font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
-    }
-    .top a:hover { color: var(--ink); }
-    .top .brand { font-family: var(--disp); font-size: 17px; letter-spacing: .02em; text-transform: none; color: var(--ink); }
-    .top .page { color: var(--ink); }
-
-    /* ===== Landing: three tall panels ===== */
-    .home {
-      position: fixed; inset: var(--bar) 0 0 0;
-      padding: 0 clamp(14px, 2vw, 28px) clamp(14px, 2vw, 28px);
-      display: flex; gap: var(--gap);
-    }
-    .panel {
-      position: relative; flex: var(--grow, 1) 1 0; min-width: 0;
-      border-radius: var(--radius); overflow: hidden;
-      border: 0; padding: 0; cursor: pointer;
-      background: var(--phc, #eee6c9);
-      transition: flex-grow .6s cubic-bezier(.2,.8,.2,1), transform .4s ease;
-      appearance: none; text-align: left;
-      opacity: 0; transform: translateY(24px);
-    }
-    .panel.in { opacity: 1; transform: none; transition: flex-grow .6s cubic-bezier(.2,.8,.2,1), transform .7s cubic-bezier(.2,.8,.2,1), opacity .7s ease; }
-    .home:hover .panel { --grow-hover: 1; }
-    .panel:hover, .panel:focus-visible { flex-grow: 1.9; }
-    .panel:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-    .panel img {
-      position: absolute; inset: 0; width: 100%; height: 100%;
-      object-fit: cover; display: block;
-      transition: transform .9s cubic-bezier(.2,.8,.2,1);
-    }
-    .panel:hover img { transform: scale(1.05); }
-    .panel .ph {
-      position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; text-align: center;
-      font-size: 12px; letter-spacing: .08em; color: rgba(17,17,16,.55);
-    }
-    /* soft shade so the yellow label stays readable */
-    .panel::after {
-      content: ""; position: absolute; inset: 0; pointer-events: none;
-      background: linear-gradient(to left, rgba(0,0,0,.38), rgba(0,0,0,0) 32%);
-    }
-    .label {
-      position: absolute; right: clamp(10px, 1.2vw, 18px); bottom: clamp(14px, 2vw, 26px); z-index: 2;
-      writing-mode: vertical-rl; transform: rotate(180deg);
-      font-family: var(--disp); color: var(--yellow);
-      font-size: clamp(22px, 3.1vw, 46px); line-height: .95; letter-spacing: -.005em;
-      text-transform: uppercase; white-space: nowrap;
-    }
-    .plink {
-      position: absolute; top: clamp(14px, 2vw, 24px); left: 50%; transform: translateX(-50%); z-index: 2;
-      color: var(--yellow); font-family: var(--disp); font-size: clamp(12px, 1.1vw, 16px);
-      letter-spacing: .02em; text-shadow: 0 1px 8px rgba(0,0,0,.35);
-    }
-    .count {
-      position: absolute; left: clamp(12px, 1.4vw, 20px); top: clamp(12px, 1.6vw, 22px); z-index: 2;
-      font-size: 11px; letter-spacing: .16em; color: var(--yellow); text-shadow: 0 1px 6px rgba(0,0,0,.35);
+      font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
     }
 
-    /* ===== Gallery: scroll sideways ===== */
-    .gallery {
-      position: fixed; inset: 0; z-index: 80; background: var(--paper);
-      clip-path: inset(var(--ct, 50%) var(--cr, 50%) var(--cb, 50%) var(--cl, 50%) round var(--radius));
-      visibility: hidden;
-      transition: clip-path .7s cubic-bezier(.77,0,.18,1);
+    .categories-wrapper {
+      display: flex;
+      width: 100vw;
+      height: 100vh;
+      padding: 6px;
+      gap: 6px;
+      background-color: #ffffff;
     }
-    .gallery.open { visibility: visible; clip-path: inset(0 0 0 0 round 0); }
-    .gallery.closing { visibility: visible; }
-    .track {
-      position: absolute; inset: var(--bar) 0 0 0;
-      display: flex; gap: var(--gap);
-      padding: 0 clamp(14px, 2vw, 28px) clamp(14px, 2vw, 28px);
-      overflow-x: auto; overflow-y: hidden;
-      scrollbar-width: none; -webkit-overflow-scrolling: touch;
-      scroll-snap-type: x proximity;
-    }
-    .track::-webkit-scrollbar { display: none; }
-    .shot {
-      position: relative; flex: 0 0 auto;
-      height: 100%; width: var(--sw, 72vw);
-      border-radius: var(--radius); overflow: hidden;
-      background: var(--phc, #eee6c9);
-      scroll-snap-align: start;
-    }
-    .shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
-    .shot .ph { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; letter-spacing: .08em; color: rgba(17,17,16,.55); padding: 16px; text-align: center; }
-    .shot::after {
-      content: ""; position: absolute; inset: 0; pointer-events: none;
-      background: linear-gradient(to top, rgba(0,0,0,.35), rgba(0,0,0,0) 30%);
-    }
-    .shot .cap {
-      position: absolute; left: clamp(14px, 2vw, 30px); bottom: clamp(14px, 2vw, 28px); z-index: 2;
-      font-family: var(--disp); color: var(--yellow); text-transform: uppercase;
-      font-size: clamp(22px, 3.4vw, 54px); line-height: .95;
-    }
-    .shot .num {
-      position: absolute; right: clamp(14px, 2vw, 28px); top: clamp(14px, 2vw, 24px); z-index: 2;
-      font-size: 11px; letter-spacing: .16em; color: var(--yellow); font-variant-numeric: tabular-nums;
-      text-shadow: 0 1px 6px rgba(0,0,0,.35);
-    }
-    .endpad { flex: 0 0 1px; }
 
-    .g-close {
-      position: fixed; z-index: 90; top: 10px; right: clamp(14px, 2vw, 28px);
-      height: 40px; padding: 0 16px; border-radius: 999px; background: #fff; border: 1px solid var(--ink);
-      font-size: 12px; letter-spacing: .12em; text-transform: uppercase; cursor: pointer;
-      opacity: 0; pointer-events: none; transition: opacity .3s ease .3s;
+    .category-card {
+      position: relative;
+      height: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      text-decoration: none;
+      display: block;
+      cursor: pointer;
+      background-color: #141414;
+      transition: flex 0.65s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .gallery.open ~ .g-close { opacity: 1; pointer-events: auto; }
-    .g-close:hover { background: var(--ink); color: #fff; }
-    .g-title {
-      position: fixed; z-index: 90; top: 0; left: 50%; transform: translateX(-50%); height: var(--bar);
-      display: flex; align-items: center; gap: 12px;
-      font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
-      opacity: 0; pointer-events: none; transition: opacity .3s ease .3s;
-    }
-    .gallery.open ~ .g-title { opacity: 1; }
-    .g-title b { font-family: var(--disp); font-weight: 400; }
-    .g-title span { color: var(--muted); font-variant-numeric: tabular-nums; }
 
-    .hint { position: fixed; z-index: 90; left: clamp(14px, 2vw, 28px); top: 0; height: var(--bar); display: flex; align-items: center;
-      font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); opacity: 0; transition: opacity .3s ease .3s; pointer-events: none; }
-    .gallery.open ~ .hint { opacity: 1; }
-
-    /* ===== phones: stack the panels, label reads normally ===== */
-    @media (max-width: 700px) {
-      body { overflow: hidden; }
-      .home { flex-direction: column; }
-      .panel:hover, .panel:focus-visible { flex-grow: 1; }
-      .label { writing-mode: horizontal-tb; transform: none; right: auto; left: 16px; bottom: 14px; font-size: 30px; }
-      .plink { display: none; }
-      .panel::after { background: linear-gradient(to top, rgba(0,0,0,.4), rgba(0,0,0,0) 45%); }
-      .shot { --sw: 86vw; }
-      .g-title { display: none; }
-      .hint { display: none; }
+    /* Asymmetric default widths matching reference layout */
+    .card-food {
+      flex: 1.55;
     }
-    @media (prefers-reduced-motion: reduce) {
-      .gallery, .panel, .panel img { transition: none; }
+
+    .card-people {
+      flex: 1.65;
+    }
+
+    .card-events {
+      flex: 0.62;
+    }
+
+    /* Smooth flex expansion on hover */
+    .categories-wrapper:hover .category-card {
+      flex: 0.9;
+    }
+
+    .categories-wrapper .category-card:hover {
+      flex: 1.85;
+    }
+
+    .category-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .category-card:hover img {
+      transform: scale(1.05);
+    }
+
+    /* Subtle bottom gradient for crisp text legibility */
+    .category-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to top,
+        rgba(0, 0, 0, 0.42) 0%,
+        rgba(0, 0, 0, 0.08) 38%,
+        rgba(0, 0, 0, 0) 100%
+      );
+      pointer-events: none;
+    }
+
+    /* Vertical rotated typography matching reference */
+    .category-title {
+      position: absolute;
+      right: 14px;
+      bottom: 22px;
+      z-index: 2;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 500;
+      font-size: clamp(2.1rem, 3.6vw, 3.5rem);
+      letter-spacing: 0.01em;
+      line-height: 0.95;
+      color: #f2d694;
+      text-transform: uppercase;
+      white-space: nowrap;
+      pointer-events: none;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s ease;
+    }
+
+    /* Events card places text along its left edge just like the screenshot */
+    .card-events .category-title {
+      right: auto;
+      left: 22px;
+    }
+
+    .category-card:hover .category-title {
+      transform: rotate(180deg) translateY(8px);
+      color: #fae3ab;
+    }
+
+    @media (max-width: 768px) {
+      .categories-wrapper {
+        flex-direction: column;
+        padding: 6px;
+        gap: 6px;
+      }
+
+      .card-food,
+      .card-people,
+      .card-events {
+        flex: 1;
+      }
+
+      .category-title,
+      .card-events .category-title {
+        writing-mode: horizontal-tb;
+        transform: none;
+        left: 18px;
+        right: auto;
+        bottom: 16px;
+        font-size: 1.75rem;
+      }
+
+      .category-card:hover .category-title {
+        transform: translateX(6px);
+      }
     }
   </style>
 </head>
 <body>
-  <div class="top">
-    <a id="backLink" href="index.html#work">← Back</a>
-    <span class="page">Photo</span>
-    <a class="brand" href="index.html">Twofold</a>
-  </div>
+  <main class="categories-wrapper">
+    <!-- Food & Drinks -->
+    <a href="food.html" class="category-card card-food">
+      <img src="images/section2/photo/food.jpg" alt="Food & Drinks Photography" />
+      <span class="category-title">FOOD &amp; DRINKS</span>
+    </a>
 
-  <main class="home" id="home"></main>
+    <!-- People -->
+    <a href="people.html" class="category-card card-people">
+      <img src="images/section2/photo/pepole.jpg" alt="People Photography" />
+      <span class="category-title">PEOPLE</span>
+    </a>
 
-  <section class="gallery" id="gallery" aria-hidden="true">
-    <div class="track" id="track"></div>
-  </section>
-  <button class="g-close" id="gClose" type="button">Close ×</button>
-  <div class="g-title" id="gTitle"></div>
-  <div class="hint" id="gHint">Scroll →</div>
-
-  <script>
-    /* =====================================================================
-       YOUR PHOTO CATEGORIES
-       ---------------------------------------------------------------------
-       Landing panel image  →  images/section2/photo/<folder>.png
-         (e.g. images/section2/photo/food.png, people.png, events.png)
-       Gallery images       →  images/section2/photo/<folder>/1.png, 2.png …
-       Set `count` to how many images are in each folder.
-       For different names / .jpg files, use  files: ['a.jpg','b.png']
-       Optional `link` shows a small link at the top of the panel.
-       Optional `captions: ['One', 'Two', …]` names each photo.
-       ===================================================================== */
-    const ROOT = 'images/section2/photo/';
-    const CATEGORIES = [
-      { key: 'food',   label: 'Food & Drinks', folder: 'food',   cover: 'food.jpg',   count: 8, grow: 1.15, link: '' },
-      { key: 'people', label: 'People',        folder: 'people', cover: 'people.jpg', count: 8, grow: 1.6,  link: '' },
-      { key: 'events', label: 'Events',        folder: 'events', cover: 'events.jpg', count: 8, grow: 0.8,  link: '' }
-    ];
-
-    const colors = ['#f3d9a8', '#cfe3ef', '#f1c9d3', '#d9ead3', '#e6d6ee', '#f6e7a1'];
-    const pad = (n) => String(n).padStart(2, '0');
-
-    const home = document.getElementById('home');
-    const gallery = document.getElementById('gallery');
-    const track = document.getElementById('track');
-    const gTitle = document.getElementById('gTitle');
-
-    function makeImg(src, alt, host, note) {
-      const img = document.createElement('img');
-      img.alt = alt; img.decoding = 'async'; img.loading = 'lazy';
-      img.addEventListener('error', () => {
-        const ph = document.createElement('div');
-        ph.className = 'ph'; ph.textContent = `Add ${note}`;
-        img.replaceWith(ph);
-      });
-      img.src = src;
-      host.appendChild(img);
-    }
-
-    /* ---------- landing panels ---------- */
-    const panels = CATEGORIES.map((c, i) => {
-      const el = document.createElement('button');
-      el.type = 'button';
-      el.className = 'panel';
-      el.style.setProperty('--grow', c.grow || 1);
-      el.style.setProperty('--phc', colors[i % colors.length]);
-      el.setAttribute('aria-label', `Open ${c.label}`);
-      makeImg(ROOT + c.cover, c.label, el, ROOT + c.cover);
-      if (c.link) { const l = document.createElement('span'); l.className = 'plink'; l.textContent = c.link; el.appendChild(l); }
-      const lab = document.createElement('span');
-      lab.className = 'label'; lab.textContent = c.label;
-      el.appendChild(lab);
-      el.addEventListener('click', () => openGallery(i));
-      home.appendChild(el);
-      setTimeout(() => el.classList.add('in'), 80 + i * 130);
-      return el;
-    });
-
-    /* ---------- gallery ---------- */
-    let openIdx = -1;
-
-    function buildTrack(i) {
-      const c = CATEGORIES[i];
-      track.innerHTML = '';
-      const list = c.files || Array.from({ length: c.count }, (_, k) => `${k + 1}.png`);
-      list.forEach((f, k) => {
-        const s = document.createElement('figure');
-        s.className = 'shot';
-        s.style.margin = '0';
-        s.style.setProperty('--phc', colors[(k + i) % colors.length]);
-        const src = `${ROOT}${c.folder}/${f}`;
-        makeImg(src, `${c.label} ${k + 1}`, s, src);
-        const cap = document.createElement('div');
-        cap.className = 'cap';
-        cap.textContent = (c.captions && c.captions[k]) || c.label;
-        const num = document.createElement('div');
-        num.className = 'num';
-        num.textContent = `${pad(k + 1)} / ${pad(list.length)}`;
-        s.append(cap, num);
-        track.appendChild(s);
-      });
-      const end = document.createElement('div'); end.className = 'endpad'; track.appendChild(end);
-      track.scrollLeft = 0; target = 0; pos = 0;
-      gTitle.innerHTML = `<b>${c.label}</b><span id="gCount">01 / ${pad(list.length)}</span>`;
-    }
-
-    function setClip(rect) {
-      const W = innerWidth, H = innerHeight;
-      gallery.style.setProperty('--ct', rect.top + 'px');
-      gallery.style.setProperty('--cl', rect.left + 'px');
-      gallery.style.setProperty('--cr', (W - rect.right) + 'px');
-      gallery.style.setProperty('--cb', (H - rect.bottom) + 'px');
-    }
-
-    function openGallery(i) {
-      openIdx = i;
-      buildTrack(i);
-      setClip(panels[i].getBoundingClientRect());
-      gallery.classList.remove('closing');
-      gallery.setAttribute('aria-hidden', 'false');
-      void gallery.offsetWidth;                 // let the starting clip apply
-      gallery.classList.add('open');
-      history.replaceState(null, '', `?cat=${CATEGORIES[i].key}`);
-    }
-
-    function closeGallery() {
-      if (openIdx < 0) return;
-      gallery.classList.add('closing');
-      setClip(panels[openIdx].getBoundingClientRect());
-      gallery.classList.remove('open');
-      gallery.setAttribute('aria-hidden', 'true');
-      const idx = openIdx; openIdx = -1;
-      history.replaceState(null, '', location.pathname);
-      setTimeout(() => { gallery.classList.remove('closing'); panels[idx].focus({ preventScroll: true }); }, 720);
-    }
-
-    /* mouse wheel: vertical scroll moves the strip sideways, with easing */
-    let target = 0, pos = 0, raf = null;
-    function loop() {
-      pos += (target - pos) * 0.12;
-      if (Math.abs(target - pos) < 0.4) pos = target;
-      track.scrollLeft = pos;
-      if (pos !== target) raf = requestAnimationFrame(loop); else raf = null;
-    }
-    const maxScroll = () => track.scrollWidth - track.clientWidth;
-    gallery.addEventListener('wheel', (e) => {
-      if (openIdx < 0) return;
-      e.preventDefault();
-      const d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-      target = Math.max(0, Math.min(maxScroll(), target + d * 1.1));
-      if (!raf) raf = requestAnimationFrame(loop);
-    }, { passive: false });
-    // keep in sync when the user drags / touches / uses keys
-    track.addEventListener('scroll', () => {
-      if (!raf) { target = pos = track.scrollLeft; }
-      const shots = track.querySelectorAll('.shot');
-      const mid = track.scrollLeft + track.clientWidth * 0.35;
-      let k = 0; shots.forEach((s, n) => { if (s.offsetLeft <= mid) k = n; });
-      const c = document.getElementById('gCount');
-      if (c) c.textContent = `${pad(k + 1)} / ${pad(shots.length)}`;
-    }, { passive: true });
-
-    // mouse drag to scroll
-    let drag = null;
-    track.addEventListener('pointerdown', (e) => {
-      if (e.pointerType !== 'mouse') return;
-      drag = { x: e.clientX, s: track.scrollLeft, moved: false };
-    });
-    addEventListener('pointermove', (e) => {
-      if (!drag) return;
-      const dx = e.clientX - drag.x;
-      if (Math.abs(dx) > 3) drag.moved = true;
-      target = pos = Math.max(0, Math.min(maxScroll(), drag.s - dx));
-      track.scrollLeft = pos;
-    });
-    addEventListener('pointerup', () => { drag = null; });
-
-    gClose.addEventListener('click', closeGallery);
-    addEventListener('keydown', (e) => {
-      if (openIdx < 0) return;
-      if (e.key === 'Escape') closeGallery();
-      const step = track.clientWidth * 0.7;
-      if (['ArrowRight', 'ArrowDown', 'PageDown'].includes(e.key)) { e.preventDefault(); target = Math.min(maxScroll(), target + step); if (!raf) raf = requestAnimationFrame(loop); }
-      if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); target = Math.max(0, target - step); if (!raf) raf = requestAnimationFrame(loop); }
-    });
-
-    // deep link: photo.html?cat=people
-    const want = new URLSearchParams(location.search).get('cat');
-    const wi = CATEGORIES.findIndex(c => c.key === want);
-    if (wi >= 0) setTimeout(() => openGallery(wi), 500);
-  </script>
+    <!-- Events -->
+    <a href="events.html" class="category-card card-events">
+      <img src="images/section2/photo/events.jpg" alt="Events Photography" />
+      <span class="category-title">EVENTS</span>
+    </a>
+  </main>
 </body>
 </html>
