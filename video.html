@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Video — Twofold Studio</title>
+  <link rel="stylesheet" href="css/clash-display.css" />
+  <script type="module" src="https://cdn.spline.design/@splinetool/viewer@2.0.226/build/spline-viewer.js"></script>
+
+  <style>
+    :root {
+      --disp: 'ClashDisplay-Bold', sans-serif;
+      --body: 'ClashDisplay-Regular', system-ui, sans-serif;
+      --bg: #0b0b0b;
+      --yellow: #f1e27a;
+      --white: #f5f3ec;
+      --dim: rgba(245,243,236,.55);
+      --gap: clamp(10px, 2.4vw, 34px);
+      --pad: clamp(16px, 2.4vw, 40px);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; height: 100%; }
+    body {
+      background: var(--bg); color: var(--white);
+      font-family: var(--body); -webkit-font-smoothing: antialiased; overflow: hidden;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+
+    /* ===== header: 3D logo left, link right ===== */
+    .head { position: fixed; top: 0; left: 0; right: 0; z-index: 20; padding: clamp(10px, 1.6vw, 24px) var(--pad); display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+    .logo { width: clamp(140px, 16vw, 250px); height: clamp(120px, 14vw, 220px); margin-left: clamp(0px, 1.6vw, 24px); overflow: hidden; position: relative; pointer-events: auto; }
+    .logo spline-viewer { width: 100%; height: calc(100% + 60px); margin-bottom: -60px; display: block; }
+    .logo .fallback { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--disp); font-size: 18px; color: var(--yellow); pointer-events: none; z-index: -1; }
+    .link {
+      margin-top: clamp(30px, 6vw, 90px); margin-right: clamp(0px, 4vw, 70px);
+      font-family: var(--disp); color: #f5dfa0; text-transform: uppercase;
+      font-size: clamp(13px, 1.5vw, 22px); letter-spacing: .01em; pointer-events: auto;
+      transition: opacity .3s ease; opacity: 0;
+    }
+    .link.on { opacity: 1; }
+    .link:hover { text-decoration: underline; }
+    .backlink {
+      position: fixed; left: var(--pad); bottom: clamp(14px, 2vw, 28px); z-index: 20;
+      font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim);
+    }
+    .backlink:hover { color: var(--white); }
+
+    /* ===== the row of thumbnails ===== */
+    .rail {
+      position: fixed; left: 0; right: 0; top: 33%;
+      overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+      padding: 0 0 0 0; display: flex; gap: var(--gap); align-items: flex-start;
+      scroll-snap-type: x proximity; scroll-padding: 0; cursor: grab;
+    }
+    .rail::-webkit-scrollbar { display: none; }
+    .rail.drag { cursor: grabbing; scroll-snap-type: none; }
+    .card { flex: 0 0 auto; margin: 0; width: calc((100vw - var(--gap) * 2) / 3); scroll-snap-align: start; opacity: 0; transform: translateY(26px); }
+    .card.in { opacity: 1; transform: none; transition: opacity .8s ease, transform .9s cubic-bezier(.2,.8,.2,1); }
+    .thumb {
+      position: relative; width: 100%; aspect-ratio: 3 / 2; overflow: hidden; border-radius: 0;
+      background: var(--phc, #1d1d1d); cursor: pointer;
+    }
+    .thumb img, .thumb video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .8s cubic-bezier(.2,.8,.2,1), filter .4s ease; }
+    .thumb video { opacity: 0; transition: opacity .35s ease; }
+    .thumb.playing video { opacity: 1; }
+    .card:hover .thumb img, .card:hover .thumb video { transform: scale(1.04); }
+    .thumb .ph { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 14px; font-size: 12px; letter-spacing: .08em; color: rgba(255,255,255,.5); }
+    .thumb .play {
+      position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%;
+      border: 1px solid rgba(255,255,255,.85); display: grid; place-items: center; opacity: 0; transform: scale(.8);
+      transition: opacity .3s ease, transform .4s cubic-bezier(.2,.8,.2,1); backdrop-filter: blur(4px); background: rgba(0,0,0,.2);
+    }
+    .thumb .play::before { content: ""; margin-left: 4px; border-left: 14px solid #fff; border-top: 9px solid transparent; border-bottom: 9px solid transparent; }
+    .card:hover .play { opacity: 1; transform: none; }
+    .card figcaption { margin-top: 18px; padding-left: clamp(14px, 1.5vw, 22px); font-family: var(--disp); font-size: clamp(9px, .85vw, 12px); line-height: 1.5; letter-spacing: .08em; text-transform: uppercase; color: var(--yellow); }
+    .card figcaption b { display: block; font-weight: 400; color: var(--yellow); }
+    .card figcaption span { color: rgba(241,226,122,.65); }
+
+    .next {
+      position: fixed; right: var(--pad); top: 50%; z-index: 15; width: 40px; height: 40px; margin-top: -20px; border-radius: 50%;
+      border: 1px solid var(--dim); display: grid; place-items: center; color: var(--white); font-size: 16px;
+      transition: background .25s ease, color .25s ease;
+    }
+    .next:hover { background: var(--white); color: #000; }
+
+    /* ===== full-screen player ===== */
+    .player {
+      position: fixed; inset: 0; z-index: 100; background: #000; visibility: hidden; overflow: hidden;
+      clip-path: inset(var(--ct, 50%) var(--cr, 50%) var(--cb, 50%) var(--cl, 50%) round 6px);
+      transition: clip-path .8s cubic-bezier(.77,0,.18,1);
+    }
+    .player.open { visibility: visible; clip-path: inset(0 0 0 0 round 0); }
+    .player.closing { visibility: visible; }
+    .slide { position: absolute; inset: 0; transition: transform .95s cubic-bezier(.77,0,.18,1); will-change: transform; }
+    .slide video, .slide img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; background: #000; }
+    .slide .note { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; letter-spacing: .1em; color: rgba(255,255,255,.55); text-align: center; padding: 20px; z-index: 1; background: rgba(0,0,0,.35); }
+    .shade { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(to bottom, rgba(0,0,0,.45), rgba(0,0,0,0) 22%, rgba(0,0,0,0) 62%, rgba(0,0,0,.6)); }
+
+    .p-brand { position: absolute; z-index: 5; left: var(--pad); top: clamp(14px, 2vw, 28px); font-family: var(--disp); font-size: clamp(28px, 4.4vw, 66px); line-height: .9; letter-spacing: -.02em; color: var(--white); text-transform: uppercase; }
+    .p-brand small { display: block; margin-top: 6px; font-family: var(--body); font-size: 9px; letter-spacing: .14em; color: var(--dim); }
+    .p-nav { position: absolute; z-index: 5; left: 50%; top: clamp(18px, 2.4vw, 34px); transform: translateX(-50%); display: flex; gap: 22px; font-size: 9px; letter-spacing: .16em; text-transform: uppercase; }
+    .p-nav a:hover, .p-nav button:hover { text-decoration: underline; }
+
+    /* timeline across the middle */
+    .tl { position: absolute; z-index: 6; left: 8%; right: 3%; top: 52%; height: 28px; margin-top: -14px; cursor: pointer; touch-action: none; }
+    .tl::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(255,255,255,.45); }
+    .tl .fill { position: absolute; left: 0; top: 50%; height: 2px; margin-top: -1px; width: 0; background: #fff; }
+    .tl .time { position: absolute; top: 2px; transform: translateX(-50%); font-size: 9px; letter-spacing: .1em; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+    .tl .total { position: absolute; right: 0; top: 2px; font-size: 9px; letter-spacing: .1em; font-variant-numeric: tabular-nums; color: rgba(255,255,255,.75); text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+    .p-btn { position: absolute; z-index: 6; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+    .p-btn:hover { text-decoration: underline; }
+    .p-play { left: var(--pad); top: 52%; margin-top: -7px; }
+    .p-mute { right: var(--pad); top: calc(52% + 22px); }
+
+    .p-credits { position: absolute; z-index: 5; left: var(--pad); bottom: clamp(14px, 2.4vw, 34px); font-size: 8px; line-height: 1.55; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.78); max-width: 34ch; }
+    .p-credits b { display: block; font-weight: 400; color: #fff; margin-bottom: 8px; font-size: 10px; letter-spacing: .14em; }
+    .p-client { position: absolute; z-index: 5; right: var(--pad); bottom: clamp(14px, 2.4vw, 34px); text-align: right; font-family: var(--disp); font-size: clamp(22px, 3vw, 44px); line-height: .95; letter-spacing: -.01em; text-transform: lowercase; color: #fff; }
+    .p-client small { display: block; margin-top: 6px; font-family: var(--body); font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+    .p-close { position: absolute; z-index: 7; left: 50%; bottom: clamp(14px, 2vw, 28px); transform: translateX(-50%); width: 34px; height: 34px; border: 1px solid rgba(255,255,255,.7); display: grid; place-items: center; font-size: 14px; color: #fff; backdrop-filter: blur(4px); }
+    .p-close:hover { background: #fff; color: #000; }
+    .p-count { position: absolute; z-index: 5; right: var(--pad); top: clamp(18px, 2.4vw, 34px); font-size: 9px; letter-spacing: .16em; color: var(--dim); font-variant-numeric: tabular-nums; }
+    .p-hint { position: absolute; z-index: 5; left: 50%; bottom: clamp(54px, 5vw, 70px); transform: translateX(-50%); font-size: 9px; letter-spacing: .18em; text-transform: uppercase; color: var(--dim); }
+
+    @media (max-width: 700px) {
+      .card { width: 80vw; }
+      .p-nav, .p-hint, .p-credits { display: none; }
+      .tl { left: 5%; right: 5%; }
+      .p-play { top: calc(52% + 22px); left: var(--pad); }
+    }
+    @media (prefers-reduced-motion: reduce) { .player, .slide { transition: none; } }
+  </style>
+</head>
+<body>
+  <header class="head">
+    <div class="logo">
+      <span class="fallback">Twofold</span>
+      <spline-viewer id="splineLogo" url="https://prod.spline.design/qbMoYoATDuvzroQA/scene.splinecode"></spline-viewer>
+    </div>
+    <a class="link" id="topLink" href="#" target="_blank" rel="noopener"></a>
+  </header>
+
+  <main class="rail" id="rail" aria-label="Videos"></main>
+  <button class="next" id="nextBtn" aria-label="Scroll right">›</button>
+  <a class="backlink" href="index.html#work">← Back</a>
+
+  <section class="player" id="player" aria-hidden="true">
+    <div class="shade"></div>
+    <div class="p-brand">Twofold<small>Creative studio</small></div>
+    <nav class="p-nav"><a href="index.html#work">Work</a><a href="index.html#studio">About</a><a href="index.html#contact">Contact</a></nav>
+    <div class="p-count" id="pCount"></div>
+    <button class="p-btn p-play" id="pPlay" type="button">Play</button>
+    <div class="tl" id="tl"><div class="fill" id="tlFill"></div><div class="time" id="tlTime">00:00</div><div class="total" id="tlTotal">00:00</div></div>
+    <button class="p-btn p-mute" id="pMute" type="button">Mute</button>
+    <div class="p-credits" id="pCredits"></div>
+    <div class="p-client" id="pClient"></div>
+    <div class="p-hint">Scroll for next</div>
+    <button class="p-close" id="pClose" type="button" aria-label="Close">✕</button>
+  </section>
+
+  <script>
+    /* =====================================================================
+       YOUR VIDEOS
+       ---------------------------------------------------------------------
+       Put files in  images/section2/video/
+         poster picture →  1.png, 2.png, 3.png …
+         the video file →  1.mp4, 2.mp4, 3.mp4 …
+       Edit the list below: one line per video (title, client, optional link
+       and credits). Add or remove lines freely.
+       To use other names:  { poster: 'a.jpg', src: 'a.mp4', … }
+       ===================================================================== */
+    const ROOT = 'images/section2/video/';
+    const VIDEOS = [
+      { title: 'Off Menu with Girija', client: 'Loco Otro',  link: '', credits: ['Director — Name', 'Edit — Name', 'Colour — Name'] },
+      { title: 'Video 2',              client: 'Le Plaisir', link: '', credits: ['Director — Name', 'Edit — Name'] },
+      { title: 'Video 3',              client: 'Como Agua',  link: '', credits: ['Director — Name', 'Edit — Name'] },
+      { title: 'Video 4',              client: 'Client',     link: '', credits: [] },
+      { title: 'Video 5',              client: 'Client',     link: '', credits: [] },
+      { title: 'Video 6',              client: 'Client',     link: '', credits: [] }
+    ];
+    VIDEOS.forEach((v, i) => {
+      v.poster = ROOT + (v.poster || `${i + 1}.png`);
+      v.src = ROOT + (v.src || `${i + 1}.mp4`);
+    });
+
+    const colors = ['#2a2118', '#1c2a33', '#33202a', '#25301f', '#2f2a3d', '#3a3320'];
+    const $ = (id) => document.getElementById(id);
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const fmt = (s) => { s = Math.max(0, Math.floor(s || 0)); return `${pad2(Math.floor(s / 60))}:${pad2(s % 60)}`; };
+
+    /* ---------- spline badge hider (same trick as the home page) ---------- */
+    (function hideBadge() {
+      const el = $('splineLogo');
+      if (!el || !el.shadowRoot) return requestAnimationFrame(hideBadge);
+      const st = document.createElement('style');
+      st.textContent = '#logo, a[href*="spline"] { display:none !important; } canvas { touch-action: none !important; }';
+      el.shadowRoot.appendChild(st);
+    })();
+
+    /* ---------- thumbnail row ---------- */
+    const rail = $('rail');
+    const topLink = $('topLink');
+    const cards = VIDEOS.map((v, i) => {
+      const f = document.createElement('figure');
+      f.className = 'card';
+      const th = document.createElement('div');
+      th.className = 'thumb';
+      th.style.setProperty('--phc', colors[i % colors.length]);
+      th.tabIndex = 0;
+      th.setAttribute('role', 'button');
+      th.setAttribute('aria-label', `Play ${v.title}`);
+      const img = document.createElement('img');
+      img.alt = v.title; img.loading = 'lazy'; img.decoding = 'async';
+      img.addEventListener('error', () => {
+        const ph = document.createElement('div'); ph.className = 'ph'; ph.textContent = `Add ${v.poster}`; img.replaceWith(ph);
+      });
+      img.src = v.poster;
+      const play = document.createElement('span'); play.className = 'play';
+      th.append(img, play);
+      const cap = document.createElement('figcaption');
+      cap.innerHTML = `<b></b><span></span>`;
+      cap.firstChild.textContent = v.title;
+      cap.lastChild.textContent = v.client;
+      f.append(th, cap);
+
+      // silent hover preview (only if the .mp4 exists)
+      let pv = null;
+      f.addEventListener('mouseenter', () => {
+        if (v.link) { topLink.textContent = v.link.replace(/^https?:\/\//, ''); topLink.href = v.link; topLink.classList.add('on'); }
+        if (matchMedia('(hover: none)').matches) return;
+        if (!pv) {
+          pv = document.createElement('video');
+          pv.muted = true; pv.loop = true; pv.playsInline = true; pv.preload = 'metadata';
+          pv.addEventListener('error', () => { pv.remove(); pv = false; });
+          pv.src = v.src; th.insertBefore(pv, play);
+        }
+        if (pv) pv.play().then(() => th.classList.add('playing')).catch(() => {});
+      });
+      f.addEventListener('mouseleave', () => { if (pv) { pv.pause(); th.classList.remove('playing'); } });
+      th.addEventListener('click', () => { if (!moved) openPlayer(i, th); });
+      th.addEventListener('keydown', (e) => { if (e.key === 'Enter') openPlayer(i, th); });
+      rail.appendChild(f);
+      setTimeout(() => f.classList.add('in'), 120 + i * 120);
+      return { f, th };
+    });
+    const first = VIDEOS.find(v => v.link);
+    if (first) { topLink.textContent = first.link.replace(/^https?:\/\//, ''); topLink.href = first.link; topLink.classList.add('on'); }
+
+    /* wheel → sideways with easing, drag, and the › button */
+    let target = 0, pos = 0, raf = 0, moved = false;
+    const maxS = () => rail.scrollWidth - rail.clientWidth;
+    const tick = () => { pos += (target - pos) * 0.12; if (Math.abs(target - pos) < .4) pos = target; rail.scrollLeft = pos; raf = pos !== target ? requestAnimationFrame(tick) : 0; };
+    const nudge = (d) => { target = Math.max(0, Math.min(maxS(), target + d)); if (!raf) raf = requestAnimationFrame(tick); };
+    rail.addEventListener('wheel', (e) => { e.preventDefault(); nudge((Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * 1.1); }, { passive: false });
+    rail.addEventListener('scroll', () => { if (!raf) target = pos = rail.scrollLeft; }, { passive: true });
+    let drag = null;
+    rail.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') { drag = { x: e.clientX, s: rail.scrollLeft }; moved = false; } });
+    addEventListener('pointermove', (e) => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 5) { moved = true; rail.classList.add('drag'); } if (moved) { target = pos = Math.max(0, Math.min(maxS(), drag.s - dx)); rail.scrollLeft = pos; } });
+    addEventListener('pointerup', () => { drag = null; rail.classList.remove('drag'); setTimeout(() => (moved = false), 0); });
+    $('nextBtn').addEventListener('click', () => nudge(rail.clientWidth * 0.5));
+
+    /* =====================================================================
+       FULL-SCREEN PLAYER
+       ===================================================================== */
+    const player = $('player');
+    let openIdx = -1, cur = null, curSlide = null, locked = false, muted = false;
+
+    function buildSlide(i) {
+      const v = VIDEOS[i];
+      const s = document.createElement('div'); s.className = 'slide';
+      const vid = document.createElement('video');
+      vid.playsInline = true; vid.loop = true; vid.muted = muted; vid.preload = 'auto'; vid.poster = v.poster;
+      vid.addEventListener('error', () => {
+        const n = document.createElement('div'); n.className = 'note'; n.textContent = `Add ${v.src}`; s.appendChild(n);
+        s.dataset.missing = '1'; if (cur === vid) syncUI();
+      });
+      vid.src = v.src;
+      s.appendChild(vid);
+      s._video = vid;
+      return s;
+    }
+
+    function setMeta(i) {
+      const v = VIDEOS[i];
+      $('pCount').textContent = `${pad2(i + 1)} / ${pad2(VIDEOS.length)}`;
+      $('pClient').innerHTML = ''; const c = $('pClient'); c.textContent = v.client; const sm = document.createElement('small'); sm.textContent = v.title; c.appendChild(sm);
+      const cr = $('pCredits'); cr.innerHTML = ''; const b = document.createElement('b'); b.textContent = v.title; cr.appendChild(b);
+      (v.credits || []).forEach(l => { const d = document.createElement('div'); d.textContent = l; cr.appendChild(d); });
+    }
+
+    function syncUI() {
+      const vid = cur; if (!vid) return;
+      const d = vid.duration || 0, t = vid.currentTime || 0, p = d ? t / d : 0;
+      $('tlFill').style.width = (p * 100) + '%';
+      const tm = $('tlTime'); tm.style.left = (p * 100) + '%'; tm.textContent = fmt(t);
+      $('tlTotal').textContent = d ? fmt(d) : '--:--';
+      $('pPlay').textContent = vid.paused ? 'Play' : 'Pause';
+      $('pMute').textContent = muted ? 'Unmute' : 'Mute';
+    }
+    const loopUI = () => { if (openIdx >= 0) { syncUI(); requestAnimationFrame(loopUI); } };
+
+    function activate(slide) {
+      curSlide = slide; cur = slide._video;
+      cur.muted = muted;
+      const p = cur.play(); if (p) p.catch(() => { cur.muted = true; muted = true; cur.play().catch(() => {}); });
+    }
+
+    function setClip(r) {
+      const W = innerWidth, H = innerHeight;
+      player.style.setProperty('--ct', r.top + 'px'); player.style.setProperty('--cl', r.left + 'px');
+      player.style.setProperty('--cr', (W - r.right) + 'px'); player.style.setProperty('--cb', (H - r.bottom) + 'px');
+    }
+
+    function openPlayer(i, thumbEl) {
+      openIdx = i; muted = false;
+      setMeta(i);
+      const s = buildSlide(i);
+      player.querySelectorAll('.slide').forEach(n => n.remove());
+      player.insertBefore(s, player.firstChild);
+      setClip(thumbEl.getBoundingClientRect());
+      player.classList.remove('closing'); player.setAttribute('aria-hidden', 'false');
+      void player.offsetWidth; player.classList.add('open');
+      activate(s); loopUI();
+      history.replaceState(null, '', `?v=${i + 1}`);
+    }
+
+    function closePlayer() {
+      if (openIdx < 0) return;
+      const idx = openIdx; openIdx = -1;
+      if (cur) cur.pause();
+      player.classList.add('closing');
+      setClip(cards[idx].th.getBoundingClientRect());
+      player.classList.remove('open'); player.setAttribute('aria-hidden', 'true');
+      history.replaceState(null, '', location.pathname);
+      setTimeout(() => { player.classList.remove('closing'); player.querySelectorAll('.slide').forEach(n => n.remove()); cur = null; }, 820);
+    }
+
+    function go(dir) {
+      if (openIdx < 0 || locked) return;
+      locked = true;
+      const old = curSlide, oldVid = cur;
+      openIdx = (openIdx + dir + VIDEOS.length) % VIDEOS.length;
+      const s = buildSlide(openIdx);
+      s.style.transform = `translateY(${dir * 100}%)`;
+      player.insertBefore(s, player.querySelector('.shade'));
+      setMeta(openIdx);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        old.style.transform = `translateY(${-dir * 40}%)`;
+        s.style.transform = 'none';
+      }));
+      activate(s);
+      setTimeout(() => { oldVid.pause(); old.remove(); locked = false; }, 980);
+    }
+
+    /* wheel / swipe / keys → next & previous video */
+    let acc = 0, accT;
+    player.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      acc += e.deltaY; clearTimeout(accT); accT = setTimeout(() => (acc = 0), 180);
+      if (Math.abs(acc) > 40 && !locked) { go(acc > 0 ? 1 : -1); acc = 0; }
+    }, { passive: false });
+    let ts = null;
+    player.addEventListener('touchstart', (e) => { if (e.target.closest('.tl')) return; ts = e.touches[0].clientY; }, { passive: true });
+    player.addEventListener('touchend', (e) => { if (ts == null) return; const d = e.changedTouches[0].clientY - ts; if (Math.abs(d) > 50) go(d < 0 ? 1 : -1); ts = null; });
+    addEventListener('keydown', (e) => {
+      if (openIdx < 0) return;
+      if (e.key === 'Escape') closePlayer();
+      if (['ArrowDown', 'ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); go(1); }
+      if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(-1); }
+      if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+      if (e.key.toLowerCase() === 'm') toggleMute();
+    });
+
+    /* controls */
+    function togglePlay() { if (!cur) return; cur.paused ? cur.play() : cur.pause(); syncUI(); }
+    function toggleMute() { muted = !muted; if (cur) cur.muted = muted; syncUI(); }
+    $('pPlay').addEventListener('click', togglePlay);
+    $('pMute').addEventListener('click', toggleMute);
+    $('pClose').addEventListener('click', closePlayer);
+    curSlideClickGuard();
+    function curSlideClickGuard() { player.addEventListener('click', (e) => { if (e.target.closest('button, a, .tl')) return; togglePlay(); }); }
+
+    /* scrub line: click or drag */
+    const tl = $('tl'); let scrub = false;
+    function seek(e) { if (!cur || !cur.duration) return; const r = tl.getBoundingClientRect(); const p = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); cur.currentTime = p * cur.duration; syncUI(); }
+    tl.addEventListener('pointerdown', (e) => { scrub = true; tl.setPointerCapture(e.pointerId); seek(e); });
+    tl.addEventListener('pointermove', (e) => { if (scrub) seek(e); });
+    tl.addEventListener('pointerup', () => { scrub = false; });
+
+    // deep link: video.html?v=2
+    const want = parseInt(new URLSearchParams(location.search).get('v'), 10);
+    if (want >= 1 && want <= VIDEOS.length) setTimeout(() => openPlayer(want - 1, cards[want - 1].th), 600);
+  </script>
+</body>
+</html>
