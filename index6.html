@@ -943,16 +943,15 @@
   <script>
   (function () {
     /* ====================================================================
-       YOUR IMAGES — the card cycles through these while you scroll.
-       Use file paths, full URLs or base64 data URIs. Add / remove freely (2–8 works well).
-       A missing file automatically shows a numbered placeholder so the page never looks broken.
+       YOUR IMAGES — the card steps through these while you scroll.
+       Put f01.jpg, f02.jpg, f03.jpg … in FOLDER. The page finds them by itself
+       (any count up to MAX, e.g. 20 or 21) and keeps them in number order.
+       Want different files? Fill IMAGES_OVERRIDE with paths / URLs / base64 instead.
        ==================================================================== */
-    const IMAGES = [
-      'images/section3/a.png',
-      'images/section3/b.png',
-      'images/section3/c.png',
-      'images/section3/d.png'
-    ];
+    const FOLDER = 'images/section3/frames/';
+    const NAME = n => 'f' + String(n).padStart(2, '0') + '.jpg';
+    const MAX = 40;
+    const IMAGES_OVERRIDE = [];            // e.g. ['a.png', 'b.png']  (leave empty to use f01…)
 
     const track = document.getElementById('storyTrack'); if (!track) return;
     const stage = document.getElementById('storyStage');
@@ -964,19 +963,29 @@
     const hint = document.getElementById('storyHint');
     const endH = document.getElementById('storyEnd');
 
-    // placeholder artwork (SVG data URI) used until / unless the real image loads
-    const TINTS = ['#e6e5ee', '#f3dede', '#dfeaf6', '#f6f0cf', '#e1f0df', '#efe0f3', '#f3e6d6', '#dceaea'];
+    // numbered placeholder card, used only if no image can be found at all
+    const TINTS = ['#e6e5ee', '#f3dede', '#dfeaf6', '#f6f0cf'];
     function placeholder(i) {
-      const svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 500'><rect width='400' height='500' fill='" + TINTS[i % TINTS.length] + "'/><circle cx='200' cy='190' r='78' fill='#3a342b' opacity='.85'/><rect x='110' y='290' width='180' height='130' rx='10' fill='#ec3f8f' opacity='.85'/><text x='200' y='470' font-family='sans-serif' font-size='20' text-anchor='middle' fill='#14130f' opacity='.6'>Image " + (i + 1) + "</text></svg>";
+      const svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 500'><rect width='400' height='500' fill='" + TINTS[i % TINTS.length] + "'/><circle cx='200' cy='190' r='78' fill='#3a342b' opacity='.85'/><rect x='110' y='290' width='180' height='130' rx='10' fill='#ec3f8f' opacity='.85'/><text x='200' y='470' font-family='sans-serif' font-size='20' text-anchor='middle' fill='#14130f' opacity='.6'>Add " + FOLDER + NAME(i + 1) + "</text></svg>";
       return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
     }
-    const imgs = IMAGES.map((src, i) => {
-      const im = new Image(); im.alt = 'Artwork ' + (i + 1); im.decoding = 'async';
-      im.addEventListener('error', () => { if (!im.dataset.ph) { im.dataset.ph = 1; im.src = placeholder(i); } });
-      im.addEventListener('load', () => { if (i === 0) measure(); });
-      im.src = src; imgBox.appendChild(im); return im;
-    });
-    const N = imgs.length;
+
+    let imgs = [], N = 0;
+    function loadOne(src) {
+      return new Promise(res => { const im = new Image(); im.decoding = 'async'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+    }
+    async function build() {
+      let list;
+      if (IMAGES_OVERRIDE.length) list = await Promise.all(IMAGES_OVERRIDE.map(loadOne));
+      else list = await Promise.all(Array.from({ length: MAX }, (_, i) => loadOne(FOLDER + NAME(i + 1))));
+      list = list.filter(Boolean);
+      if (!list.length) list = [0, 1, 2, 3].map(i => { const im = new Image(); im.src = placeholder(i); im.dataset.ph = 1; return im; });
+      imgs = list; N = imgs.length;
+      imgs.forEach((im, i) => { im.alt = 'Artwork ' + (i + 1); imgBox.appendChild(im); });
+      // more images -> more scroll distance so each one gets a comfortable stretch
+      track.style.height = Math.max(900, 420 + N * 36) + 'vh';
+      measure();
+    }
 
     const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
     const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -1040,9 +1049,9 @@
       pad.style.transform = 'translate(-50%,-50%) translate(' + px + 'px,' + py + 'px) scale(' + ps + ') rotate(' + rot + 'deg)';
 
       // image cycling (phase 3) — each image holds, then crossfades to the next; fully reversible
-      const c = seg(p, T.cycle[0], T.cycle[1]) * (N - 1);
-      const i0 = Math.min(N - 1, Math.floor(c)), fr = c - i0;
-      const mix = smooth(clamp((fr - .3) / .4));
+      const c = seg(p, T.cycle[0], T.cycle[1]) * Math.max(0, N - 1);
+      const i0 = Math.min(Math.max(0, N - 1), Math.floor(c)), fr = c - i0;
+      const mix = N > 8 ? smooth(clamp((fr - .35) / .3)) : smooth(clamp((fr - .3) / .4));   // many frames -> snappier, flip-book feel
       imgs.forEach((im, i) => {
         let o = 0;
         if (i === i0) o = (i0 === N - 1) ? 1 : 1 - mix;
@@ -1072,6 +1081,7 @@
 
     (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(measure);
     measure();
+    build();
   })();
   </script>
 </body>
