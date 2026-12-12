@@ -951,7 +951,9 @@
        (any count up to MAX, e.g. 20 or 21) and keeps them in number order.
        Want different files? Fill IMAGES_OVERRIDE with paths / URLs / base64 instead.
        ==================================================================== */
-    const FOLDER = 'images/frames/';
+    // first folder that contains f01.jpg wins (so it keeps working if you move things around)
+    const FOLDERS = ['images/frames/', 'images/section3/frames/', 'frames/', 'images/section3/', 'images/'];
+    let FOLDER = FOLDERS[0];
     const NAME = n => 'f' + String(n).padStart(2, '0') + '.jpg';
     const MAX = 40;
     const IMAGES_OVERRIDE = [];            // e.g. ['a.png', 'b.png']  (leave empty to use f01…)
@@ -969,7 +971,7 @@
     // numbered placeholder card, used only if no image can be found at all
     const TINTS = ['#e6e5ee', '#f3dede', '#dfeaf6', '#f6f0cf'];
     function placeholder(i) {
-      const svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 500'><rect width='400' height='500' fill='" + TINTS[i % TINTS.length] + "'/><circle cx='200' cy='190' r='78' fill='#3a342b' opacity='.85'/><rect x='110' y='290' width='180' height='130' rx='10' fill='#ec3f8f' opacity='.85'/><text x='200' y='470' font-family='sans-serif' font-size='20' text-anchor='middle' fill='#14130f' opacity='.6'>Add " + FOLDER + NAME(i + 1) + "</text></svg>";
+      const svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 500'><rect width='400' height='500' fill='" + TINTS[i % TINTS.length] + "'/><circle cx='200' cy='190' r='78' fill='#3a342b' opacity='.85'/><rect x='110' y='290' width='180' height='130' rx='10' fill='#ec3f8f' opacity='.85'/><text x='200' y='470' font-family='sans-serif' font-size='20' text-anchor='middle' fill='#14130f' opacity='.6'>Not found: " + new URL(FOLDER + NAME(1), location.href).pathname + "</text></svg>";
       return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
     }
 
@@ -980,7 +982,10 @@
     async function build() {
       let list;
       if (IMAGES_OVERRIDE.length) list = await Promise.all(IMAGES_OVERRIDE.map(loadOne));
-      else list = await Promise.all(Array.from({ length: MAX }, (_, i) => loadOne(FOLDER + NAME(i + 1))));
+      else {
+        for (const f of FOLDERS) { if (await loadOne(f + NAME(1))) { FOLDER = f; break; } }
+        list = await Promise.all(Array.from({ length: MAX }, (_, i) => loadOne(FOLDER + NAME(i + 1))));
+      }
       list = list.filter(Boolean);
       if (!list.length) list = [0, 1, 2, 3].map(i => { const im = new Image(); im.src = placeholder(i); im.dataset.ph = 1; return im; });
       imgs = list; N = imgs.length;
