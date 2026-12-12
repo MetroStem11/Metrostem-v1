@@ -192,7 +192,7 @@
     .tear .edge { fill: none; stroke: #e3e5a2; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
 
     .sky-in {
-      position: relative; z-index: 3; padding-block: clamp(64px, 9vw, 110px);
+      position: relative; z-index: 3; padding-block: clamp(90px, 12.5vw, 180px);
       display: grid; grid-template-columns: 1fr 1.05fr; gap: clamp(24px, 4vw, 48px); align-items: center;
     }
 
@@ -223,6 +223,9 @@
       will-change: transform;
       color: var(--sky-text);
     }
+
+    /* nudge the headline a little to the left (desktop) */
+    @media (min-width: 821px) { .sky-head#slinky { margin-left: calc(-1 * clamp(16px, 3.2vw, 56px)); width: calc(100% + clamp(16px, 3.2vw, 56px)); } }
 
     /* Bento tiles */
     .tiles {
@@ -1001,14 +1004,16 @@
        0.84–0.97  copy lines go from muted grey to full contrast            */
     const T = { split: [.02, .20], arrive: [.03, .20], fade: [.20, .32], cycle: [.32, .70], dock: [.72, .84], copy: [.76, .82], lines: [.84, .97] };
 
-    let W, H, mobile, startX = [], smallPx, bigPx;
+    let W, H, mobile, startX = [], smallPx, bigPx, bigHalf = [0, 0, 0], cardHalf = 0;
 
     function measure() {
       W = stage.clientWidth; H = stage.clientHeight; mobile = W < 700;
       ws[0].style.fontSize = '100px';
       const em = ws[0].offsetWidth / 100;
-      bigPx = (mobile ? .5 : .40) * W / em;
+      bigPx = (mobile ? .46 : .32) * W / em;
       smallPx = Math.max(13, Math.min(24, W * .015));
+      ws.forEach(w => { w.style.fontSize = bigPx + 'px'; });
+      bigHalf = ws.map(w => w.offsetWidth / 2);
       ws.forEach(w => { w.style.fontSize = smallPx + 'px'; });
       const wid = ws.map(w => w.offsetWidth), gap = smallPx * .28;
       const total = wid.reduce((a, b) => a + b, 0) + gap * 2;
@@ -1017,6 +1022,12 @@
       const ratio = (f && f.naturalWidth && f.naturalHeight && !f.dataset.ph) ? f.naturalWidth / f.naturalHeight : .8;
       const ch = mobile ? Math.min(.5 * H, .72 * W / ratio) : .8 * H;
       pad.style.height = ch + 'px'; pad.style.width = (ch * ratio) + 'px';
+      cardHalf = ch * ratio / 2;
+      if (!mobile) {   // if the words would run off the left edge, shrink them a bit more
+        const room = W / 2 - W * .02 - (cardHalf * 1.06 + W * .02);
+        const k = Math.min(1, room / (2 * Math.max(bigHalf[0], bigHalf[2])));
+        if (k < 1) { bigPx *= k; bigHalf = bigHalf.map(v => v * k); }
+      }
       render();
     }
 
@@ -1029,6 +1040,12 @@
       const TG = mobile
         ? [{ x: -.12 * W, y: -.38 * H }, { x: .2 * W, y: -.02 * H }, { x: -.1 * W, y: .38 * H }]
         : [{ x: -.29 * W, y: -.32 * H }, { x: .31 * W, y: -.01 * H }, { x: -.24 * W, y: .37 * H }];
+      if (!mobile) {   // keep the big words clear of the card so nothing hides behind the photo
+        const clear = cardHalf * 1.06 + W * .02;
+        TG[0].x = -Math.max(-TG[0].x, clear + bigHalf[0]);
+        TG[2].x = -Math.max(-TG[2].x, clear + bigHalf[2]);
+        TG[1].x = Math.max(TG[1].x, clear + bigHalf[1]);
+      }
       const fs = lerp(smallPx, bigPx, e);
       const wf = ease(seg(p, T.fade[0], T.fade[1]));
       ws.forEach((w, i) => {
